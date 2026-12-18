@@ -1,0 +1,2 @@
+- [ ] scrivere il capitolo. out `file/capitolo.md`
+  - [ ] stendere la bozza. in `file/fonti.md`. out `file/capitolo.md`
