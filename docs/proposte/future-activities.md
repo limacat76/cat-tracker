@@ -4,64 +4,70 @@
 
 **Requisito.** Il lavoro che non entra nello stream corrente va in `future-activities.md`, che referenzia file in `<slug-contesto>/future-activities/`.
 
-**Requisito.** Nel lavoro corrente l'agente non torna su `future-activities`.
+**Requisito.** Se un'attività è sotto `future-activities.md`, non ci si ritorna.
 
-**Requisito.** Esiste il comando `postpone-task`, che scrive il contesto dell'attività futura.
+**Requisito.** Esiste `postpone-task`. Scrive il contesto dell'attività futura.
 
-## Ispirazione
+**Requisito.** Il file sta fisicamente nello stream corrente. Il destinatario è un lavoro futuro fuori da quello stream.
 
-**Feedback accettato.** `postpone-task` si ispira alla skill `handoff` di Matt Pocock.
+## Cosa non fare
 
-Quella skill scrive un documento perché un altro agente riprenda il lavoro. Non duplica ciò che sta già in altri file. Li cita per path. Mette data e ora. Indica le skill suggerite. Toglie segreti.
+Durante il lavoro corrente l'agente non apre `future-activities.md`. Non apre `future-activities/`. Non ripropone quelle attività. Non le esegue. Non chiede quando si faranno. Non le rimette nel workday.
 
-Qui il destinatario non è una sessione temporanea. È lo stesso stream, in un momento successivo, fuori dalla giornata corrente.
+Questo vale anche se l'agente ricorda il problema. Un'attività rinviata è fuori da questa storia, come una nota "non in questo ticket" in fondo a un task.
+
+## Esempio
+
+L'agente dice che l'elefante ha mangiato troppo. L'utente dice `/postpone-task` mettere a dieta l'elefante. L'agente scrive le impressioni in `future-activities/elefante-a-dieta.md`. Aggiorna `future-activities.md`. Il lavoro di dieta si farà in un nuovo stream, fuori scope. L'utente potrà usare quella directory e quei file.
 
 ## File
 
-**Proposta.** `<slug-contesto>/future-activities.md` è l'indice.
+`<slug-contesto>/future-activities.md` è l'indice.
 
 ```markdown
 # Future activities
 
-Do not resume these during current work.
+Do not resume these. They are out of scope for the current stream.
 
-- [ ] rivedere il setup dei weekend. see `future-activities/rivedere-il-setup-dei-weekend.md`
+- [ ] mettere a dieta l'elefante. see `future-activities/elefante-a-dieta.md`
 ```
 
-**Proposta.** Ogni voce punta a un file in `future-activities/`. Quel file tiene il contesto, come un handoff corto:
+Ogni voce punta a un file in `future-activities/`. Quel file tiene il contesto, ispirato alla skill `handoff`:
 
-- data e ora in cui l'attività è stata rinviata
-- perché non entra nello stream corrente
+- data e ora del rinvio
+- perché è fuori da questo stream
 - path già esistenti da non copiare
 - skill suggerite, se servono
-- cosa fare quando qualcuno riprende il lavoro, fuori dalla giornata corrente
 
-**Proposta.** I file in `future-activities/` non sono workday. Non hanno la riga di stato con il gattino.
+I file in `future-activities/` non sono workday. Non hanno headline.
 
 ## Comando postpone-task
 
-**Proposta.**
-
 ```text
+postpone-task --context JIRA-910623 --text "mettere a dieta l'elefante"
 postpone-task --context JIRA-910623 --from 2026-12-18 --task 2
 ```
 
 `--context` è lo stream.
 
-`--from` è la giornata da cui togliere il task, se il task sta in un workday.
+`--text` descrive un'attività nuova. Non serve una checkbox. Un subagente può aver scoperto un problema urgente. Lo propone l'utente, oppure lo capisce l'agente.
 
-`--task` è l'indice della checkbox, oppure un selettore stabile da definire.
+`--from` e `--task` servono solo se si rinvia una checkbox già presente nel workday.
+
+Di solito `postpone-task` serve alle verifiche che scoprono un problema urgente.
 
 Lo script:
 
-1. Scrive o aggiorna il file in `future-activities/`.
+1. Scrive il file in `future-activities/`.
 2. Aggiunge la voce in `future-activities.md`.
-3. Toglie la checkbox dal workday, se il task era lì.
+3. Toglie la checkbox dal workday, se il rinvio parte da una checkbox.
 
-**Proposta.** L'agente non modifica a mano `future-activities.md`. Passa da `postpone-task`.
+L'agente non modifica a mano `future-activities.md`. Passa da `postpone-task`.
 
-## Regola per gli agenti
+## Ripresa
 
-Durante il lavoro sulla giornata corrente, l'agente non apre `future-activities.md` e non apre `future-activities/`. Non riporta quelle voci nel workday. Non le esegue.
+Si riprende solo se l'utente lo chiede.
 
-Si torna su `future-activities` solo se l'utente chiede di riprendere un'attività rinviata. Come si riprende, e se `close-day` deve ignorare del tutto quella directory, resta una [domanda aperta](../domande-aperte.md).
+Allora si sposta il file di handoff fuori da `future-activities/`, si toglie la voce da `future-activities.md`, e si inserisce nel giorno col gattino una riga con `in:` che punta a quel file.
+
+Finché l'utente non chiede la ripresa, il divieto resta.

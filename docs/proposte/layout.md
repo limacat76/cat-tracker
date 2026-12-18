@@ -12,31 +12,25 @@
 
 **Requisito.** Ogni stream ha uno `<slug-contesto>`. Il contesto si passa come parametro.
 
+**Requisito.** Ogni workday ha una headline `<slug-contesto> - <data> - <icona>`. La headline basta da sola.
+
 ## Directory dello stream
 
-**Feedback accettato.** Il nome della directory di lavoro è `<slug-contesto>/`. Non si usa più `<radice-tracker>/`.
+La directory di lavoro è `<slug-contesto>/`.
 
-**Feedback accettato.** Le giornate stanno direttamente in `<slug-contesto>/`. Non c'è `giornate/`. Non c'è `file/`. L'agente vede subito giornate e file dello stream.
+Le giornate stanno direttamente in `<slug-contesto>/`. L'agente vede subito giornate e file dello stream.
 
-**Feedback accettato.** Non si risolve la radice con `CAT_TRACKER`. Non si cerca `setup.md` risalendo le directory. Quelle strade contrastano con tante directory piccole ed effimere.
+Non si risolve la radice con una variabile d'ambiente. Non si cerca il setup risalendo le directory.
 
-**Feedback accettato.** Un tracker per stream. L'utente può avere più stream, oppure uno solo enorme. Lo stream unico enorme è sconsigliato.
+Un tracker per stream. L'utente può avere più stream, oppure uno solo enorme. Lo stream unico enorme è sconsigliato.
 
 ## Come si indica il contesto
 
-**Feedback accettato.** Comandi e agenti ricevono `<slug-contesto>` come parametro. Esempio, il path della directory dello stream, oppure lo slug se il comando ha già una radice di ricerca.
+**Requisito.** Il parametro è `--context`.
 
-**Proposta.** Il parametro si chiama `--context`. Accetta il path della directory `<slug-contesto>/`.
+`--context` accetta il path della directory `<slug-contesto>/`, oppure il solo slug se si riesce a ricavare la directory dal contesto e dalle memorie. Se riguarda un ticket di progetto e di solito si usa una directory particolare, quello basta. Se non ci sono abbastanza dati, il comando o la skill si ferma e chiede.
 
-**Proposta.** Hai chiesto se il file di giornata può portare istruzioni minime, così un riferimento a `2026-12-18.md` basta all'agente. Nel feedback è una possibilità, non una regola chiusa.
-
-**Proposta.** Sotto la riga di stato, il file di giornata ha un commento HTML di una riga:
-
-```markdown
-<!-- cat-tracker workday. skill: cat-tracker. context: JIRA-910623 -->
-```
-
-L'agente che apre il file ricava skill e contesto da quella riga e dalla riga di stato. Il commento non è un task e non contiene risultati.
+La headline del workday porta già slug, data e icona. Non c'è un commento HTML sotto la headline.
 
 ## Albero proposto
 
@@ -49,26 +43,30 @@ JIRA-910623/
   difficolta_ad_applicare_la_formula_aliena.md
   future-activities.md
   future-activities/
-    rivedere-il-setup.md
+    elefante-a-dieta.md
 ```
 
 | Path | Ruolo |
 | --- | --- |
-| `<slug-contesto>/AAAA-MM-GG.md` | Un file di workday per data. |
+| `<slug-contesto>/AAAA-MM-GG.md` | Un file di workday per data. La prima riga è la headline. |
 | file nella stessa directory | Input e output nominati dalle checkbox. |
-| `future-activities.md` | Indice del lavoro fuori dallo stream corrente. |
-| `future-activities/` | Un file di contesto per ogni attività rinviata. |
+| `future-activities.md` | Indice del lavoro rinviato fuori da questo stream. |
+| `future-activities/` | Un file di handoff per ogni attività rinviata. |
 
-**Feedback accettato.** Il setup dei giorni non sta in questa directory. Vedi [setup dei giorni](setup-giorni.md).
+Il setup dei giorni non sta in questa directory. Vedi [setup dei giorni](setup-giorni.md).
 
-**Proposta.** I path nelle checkbox sono relativi a `<slug-contesto>/`. Un path assoluto è ammesso se il file sta altrove.
+I path nelle checkbox sono relativi a `<slug-contesto>/`. Un path assoluto è ammesso se il file sta altrove.
 
-**Proposta.** Il nome del file di giornata è la data `AAAA-MM-GG.md`. `close-day` usa quel nome per trovare il giorno da chiudere e il giorno di destinazione.
+Il nome del file di giornata è la data `AAAA-MM-GG.md`. `close-day` usa quel nome per trovare il giorno da chiudere e il giorno di destinazione.
 
 ## Cosa non entra nella giornata
 
 Log di sessione, risultati di un task, e stato di altri stream non stanno nel file di workday. I risultati stanno nei file di output. Le giornate chiuse restano su disco. L'agente che lavora oggi non le legge, salvo che un task le nomini.
 
+Durante il lavoro corrente l'agente non legge `future-activities.md` né `future-activities/`.
+
 ## Più stream
 
-**Feedback accettato.** Ogni `<slug-contesto>/` è indipendente. `close-day` agisce su un solo contesto. [find-open-days](find-open-days.md) può guardare più directory sotto una radice.
+Ogni `<slug-contesto>/` è indipendente. `close-day` agisce su un solo contesto. [find-open-days](find-open-days.md) può guardare più directory sotto una radice.
+
+Se uno stream ha più giornate col gattino, la skill propone un merge. Vedi [close-day](close-day.md).

@@ -2,35 +2,38 @@
 
 ## Requisiti
 
-**Requisito.** Esiste un comando che cerca, sotto una directory radice, le sottodirectory che hanno il gattino.
+**Requisito.** Esiste `find-open-days`. Cerca, sotto una directory radice, gli stream che hanno almeno un gattino.
 
-Serve a vedere quali stream hanno ancora una giornata aperta.
+**Requisito.** Esiste anche come skill che wrappa il comando.
 
-## Comando
+**Requisito.** Si può invocare senza path.
 
-**Proposta.** Il comando si chiama `find-open-days`.
+## Skill e script
+
+La skill `find-open-days` è il livello utente. Lo script è il livello automatico.
 
 ```text
-find-open-days --root /path/to/streams
+/find-open-days
+/find-open-days /path/to/streams
+find-open-days
+find-open-days --path /path/to/streams
 ```
 
-`--root` è la directory che contiene più `<slug-contesto>/`.
+`--path` è l'unica opzione. Se manca, la skill usa la directory corrente, oppure chiede se non è chiaro dove cercare.
 
-Lo script guarda ogni sottodirectory immediata. In ciascuna legge i file `AAAA-MM-GG.md`. Se la riga di stato contiene il gattino, quello stream ha un giorno aperto.
+## Cosa elenca
 
-## Output
+Elenca tutti gli stream che hanno almeno un gattino. Non elenca gli stream tutti chiusi.
 
-**Proposta.** Una riga per giornata aperta, stesso ordine della riga di stato:
+**Proposta.** Una riga per stream. Se uno stream ha più giorni aperti, la riga dello stream basta, e la skill può aggiungere le date.
 
 ```text
-JIRA-910623 - 2026-12-18 - 😺
-ALTRO-STREAM - 2026-12-17 - 😺
+JIRA-910623
+ALTRO-STREAM
 ```
 
 Se non c'è nessun gattino, l'output è vuoto e il comando esce con successo.
 
 ## Cosa non fa
 
-Non apre `future-activities`. Non chiude giornate. Non entra nelle directory che non hanno file `AAAA-MM-GG.md`.
-
-Se uno stream può avere più giorni col gattino insieme, il comando li elenca tutti. Se invece ogni stream deve avere al massimo un giorno aperto, è una [domanda aperta](../domande-aperte.md).
+Non apre `future-activities`. Non chiude giornate. Non fa il merge. Se trova più gattini nello stesso stream, lo segnala. Il merge lo propone la skill `cat-tracker`. Vedi [close-day](close-day.md).

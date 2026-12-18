@@ -1,5 +1,5 @@
 # Future activities
 
-Do not resume these during current work.
+Do not resume these. They are out of scope for the current stream.
 
-- [ ] rivedere il setup dei weekend. see `future-activities/rivedere-il-setup-dei-weekend.md`
+- [ ] mettere a dieta l'elefante. see `future-activities/elefante-a-dieta.md`

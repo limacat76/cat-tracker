@@ -2,7 +2,7 @@
 
 ## Requisiti
 
-**Requisito.** Deve esistere un comando che chiude il giorno.
+**Requisito.** Deve esistere `close-day`. Chiude il giorno.
 
 **Requisito.** Il comando sposta solo le checkbox non finite su un'altra giornata. L'esempio di destinazione è la prossima giornata lavorativa.
 
@@ -12,11 +12,11 @@
 
 **Requisito.** `close-day` chiude anche se oggi non è un giorno lavorativo.
 
-**Feedback accettato.** Comando e parametri sono in inglese.
+**Requisito.** Comando e parametri sono in inglese.
+
+**Requisito.** La stellina marca un giorno chiuso.
 
 ## Nome e argomenti
-
-**Proposta.** Il comando si chiama `close-day`.
 
 ```text
 close-day --context JIRA-910623
@@ -24,19 +24,15 @@ close-day --context JIRA-910623 --day 2026-12-18
 close-day --context JIRA-910623 --day 2026-12-18 --to 2026-12-21
 ```
 
-**Feedback accettato.** Senza `--day`, chiude oggi.
-
-**Feedback accettato.** L'override della destinazione resta, con una keyword in inglese.
-
-**Proposta.** La keyword è `--to`.
+Senza `--day`, chiude oggi.
 
 `--day` chiude quella data.
 
 `--to` sceglie la giornata di destinazione. Senza `--to`, la destinazione è la prossima giornata lavorativa dopo il giorno chiuso.
 
-`--context` indica `<slug-contesto>/`. Vedi [layout](layout.md).
+`--context` indica lo stream. Vedi [layout](layout.md).
 
-**Proposta.** Se `--to` punta a un giorno non lavorativo, il comando si ferma. Chiudere un giorno non lavorativo è ammesso. Spostare lavoro su un giorno non lavorativo no, salvo `--to` esplicito verso un giorno che il setup considera lavorativo.
+Se `--to` punta a un giorno non lavorativo, il comando si ferma. Chiudere un giorno non lavorativo è ammesso. Spostare lavoro su un giorno non lavorativo no.
 
 ## Cosa significa chiudere
 
@@ -48,15 +44,21 @@ Poi, per ogni attività di primo livello:
 2. Checkbox semplice `- [ ]`. Esce dal giorno chiuso e entra nel file della giornata di destinazione, in coda, ancora `- [ ]`, stesso testo.
 3. Albero. Applica [le regole dell'albero](albero.md).
 
-**Feedback accettato.** Le checkbox non finite spariscono dal file originale.
+Le checkbox non finite spariscono dal file originale.
 
-**Feedback accettato.** Se la destinazione ha già delle checkbox, le nuove vanno in coda. In teoria non dovrebbe succedere. Come default va bene.
+Se la destinazione ha già delle checkbox, le nuove vanno in coda.
 
-Le checkbox già chiuse non si copiano. Il comando non cancella i file di input o di output. Non tocca `future-activities.md`.
+Le checkbox già chiuse non si copiano. Il comando non cancella i file di input o di output. Non tocca `future-activities.md`. Non legge `future-activities/`.
 
-Se il file di destinazione non esiste, `close-day` lo crea con la riga di stato e il gattino.
+Se il file di destinazione non esiste, `close-day` lo crea con la headline e il gattino.
 
-**Proposta.** A chiusura riuscita, la riga di stato del giorno chiuso passa dal gattino alla stellina. Vedi la [domanda aperta](../domande-aperte.md) sul significato della stellina.
+A chiusura riuscita, la headline del giorno chiuso passa dal gattino alla stellina.
+
+## Più giorni col gattino
+
+Uno stream può avere più giornate col gattino, se l'utente è disordinato o si è dimenticato. In quel caso la skill `cat-tracker` propone un merge nel giorno corrente. Se oggi è già chiuso, propone il merge nel giorno dopo.
+
+**Proposta.** Il merge sposta le checkbox non finite dai giorni aperti più vecchi verso il giorno scelto, poi chiude i giorni svuotati di lavoro aperto, con la stellina. I dettagli restano in [domande aperte](../domande-aperte.md) se serve una regola più stretta.
 
 ## Esempio
 
@@ -64,36 +66,33 @@ Giorno `JIRA-910623/2026-12-18.md` prima di `close-day`, Friday, setup Monday-Fr
 
 ```markdown
 JIRA-910623 - 2026-12-18 - 😺
-<!-- cat-tracker workday. skill: cat-tracker. context: JIRA-910623 -->
 
-- [x] calcolare la radice quadrata di -2. in `formula_che_ci_hanno_insegnato_gli_alieni.md`. out `risultato.md` `difficolta_ad_applicare_la_formula_aliena.md`
-- [ ] rivedere il testo di `bozza.md`. out `bozza.md`
+- [x] calcolare la radice quadrata di -2 in: `formula_che_ci_hanno_insegnato_gli_alieni.md` out: `risultato.md` `difficolta_ad_applicare_la_formula_aliena.md`
+- [ ] rivedere il testo di `bozza.md` out: `bozza.md`
 ```
 
 Dopo `close-day`, `2026-12-18.md`:
 
 ```markdown
 JIRA-910623 - 2026-12-18 - ⭐️
-<!-- cat-tracker workday. skill: cat-tracker. context: JIRA-910623 -->
 
-- [x] calcolare la radice quadrata di -2. in `formula_che_ci_hanno_insegnato_gli_alieni.md`. out `risultato.md` `difficolta_ad_applicare_la_formula_aliena.md`
+- [x] calcolare la radice quadrata di -2 in: `formula_che_ci_hanno_insegnato_gli_alieni.md` out: `risultato.md` `difficolta_ad_applicare_la_formula_aliena.md`
 ```
 
 `2026-12-21.md` (Monday):
 
 ```markdown
 JIRA-910623 - 2026-12-21 - 😺
-<!-- cat-tracker workday. skill: cat-tracker. context: JIRA-910623 -->
 
-- [ ] rivedere il testo di `bozza.md`. out `bozza.md`
+- [ ] rivedere il testo di `bozza.md` out: `bozza.md`
 ```
 
 La checkbox non finita è stata spostata. Sul giorno chiuso restano le checkbox finite e gli alberi parziali descritti in [albero](albero.md).
 
 ## Idempotenza
 
-**Proposta.** Rilanciare `close-day` sullo stesso giorno, a spostamento già fatto, lascia i file com'erano. Non crea doppioni sulla destinazione. Se il primo lancio si è fermato a metà, il secondo completa lo spostamento confrontando le righe già presenti in destinazione.
+Rilanciare `close-day` sullo stesso giorno, a spostamento già fatto, lascia i file com'erano. Non crea doppioni sulla destinazione. Se il primo lancio si è fermato a metà, il secondo completa lo spostamento confrontando le righe già presenti in destinazione.
 
 ## Cosa il comando non fa
 
-Non esegue i task. Non legge i file `in` e `out`, salvo per copiare la riga così com'è. Non marca da solo una checkbox semplice come fatta. Sulle attività ad albero applica le regole confermate in [albero](albero.md). Non salta le festività. Non tocca altri stream. Non legge `future-activities`.
+Non esegue i task. Non legge i file `in:` e `out:`, salvo per copiare la riga così com'è. Non marca da solo una checkbox semplice come fatta. Sulle attività ad albero applica le regole in [albero](albero.md). Non salta le festività. Non tocca altri stream. Non legge `future-activities`.

@@ -4,46 +4,49 @@
 
 **Requisito.** La skill è scritta in inglese.
 
+**Requisito.** Ci sono due livelli. Le skill le chiama l'utente. Gli script automatizzano il lavoro.
+
 **Requisito.** Gli agenti scrivono sul tracker tramite script. Python 3 oppure Node.js è un prerequisito da segnalare nella documentazione.
 
-**Feedback accettato.** Nella prima versione serve una skill, non solo `close-day`. Hai chiesto di guardare pstack e le skill di Matt Pocock.
+## Skill utente
 
-## Cosa si prende da quelle skill
+- `cat-tracker`. Legge una giornata, esegue un task, propone il merge se ci sono più gattini.
+- `setup-cat-tracker`. Scrive il setup utente dei giorni lavorativi.
+- `find-open-days`. Wrappa lo script omonimo.
+- `close-day`. Wrappa lo script omonimo.
+- `postpone-task`. Wrappa lo script omonimo.
 
-Le skill di Matt Pocock tengono un `SKILL.md` corto, in inglese, con nome, descrizione e passi. `writing-for-agents` chiede di dire quando usare la skill e di non gonfiare il testo sempre carico. `handoff` mostra come scrivere un contesto per dopo, senza duplicare file già esistenti.
+## Script
 
-pstack separa skill di setup, skill di lavoro, e script per i passi deterministici. `setup-pstack` scrive un file utente. Gli script stanno accanto alla skill.
+Gli script fanno i passi deterministici: aggiungere un task, barrare una checkbox, aggiungere `out:`, chiudere il giorno, rinviare, cercare i gattini, aggiornare la headline.
 
-**Proposta.** Questo progetto segue lo stesso taglio:
+Un esempio illustrativo, non definitivo:
 
-- `cat-tracker` skill, in inglese, per leggere una giornata ed eseguire un task
-- `setup-cat-tracker` skill, in inglese, per i giorni lavorativi
-- script per `close-day`, `postpone-task`, `find-open-days`, e per aggiornare checkbox, campi `out` e riga di stato
+```text
+add-task --workday JIRA-910623/2026-12-18.md --text "La discesa dei cavoli in salita" --in discesa.md --out cavoli.md strada.md
+```
 
-I nomi restano proposte finché non confermi.
+## Runtime
 
-## Prerequisito
+Le prove su questa macchina stanno in [domande aperte](../domande-aperte.md) e nel report interno delle prove. Finché il runtime non è scelto, la documentazione può dire che serve Python 3 oppure Node.js.
 
-**Proposta.** La documentazione della skill dice che serve Python 3 oppure Node.js, secondo la scelta ancora aperta.
-
-Su questa macchina, al momento della revisione, ci sono entrambi: Python 3.14.6 e Node.js v26.3.1. Questo non decide il runtime del progetto.
-
-**Proposta.** Si sceglie un solo runtime, per non mantenere due implementazioni. Quale dei due resta una [domanda aperta](../domande-aperte.md).
+Su questa macchina ci sono Python 3.14.6 e Node.js v26.3.1. Ci sono anche `grok` 2.0.21 e `claude` 2.1.346.
 
 ## Cosa passa dallo script
 
-**Feedback accettato.** L'agente, finito un task, barra la checkbox. Non scrive altro sul workday.
+L'agente, finito un task, barra la checkbox tramite script. Non scrive altro sul workday.
 
-**Proposta.** Barrare, aggiungere `out`, spostare, rinviare, chiudere il giorno e cambiare l'icona passano dallo script. L'agente può scrivere i file `out` del task, perché sono il prodotto del lavoro.
+Barrare, aggiungere `out:`, spostare, rinviare, chiudere il giorno e cambiare l'icona della headline passano dallo script. L'agente può scrivere i file `out:` del task, perché sono il prodotto del lavoro.
 
 ## Cosa la skill dice all'agente
 
-**Proposta.** Testo in inglese, di questo tenore:
+Testo in inglese, di questo tenore:
 
-- Read only the current workday, the current task, and the files named in `in`.
-- Do not open `future-activities.md` or `future-activities/` during current work.
-- Write results to the files named in `out`.
+- Read only the current workday, the current task, and the files named in `in:`.
+- The first line is the headline. It is enough.
+- Do not open `future-activities.md` or `future-activities/`. Do not resume postponed work. Do not mention it.
+- Write results to the files named in `out:`.
 - Change the workday only through the scripts.
-- If the task has no `out`, write the results to a file, then add `out` through the script.
+- If the task has no `out:`, you may propose a file name and add `out:` through the script.
 
 La skill non è ancora scritta. Questo file è solo design.

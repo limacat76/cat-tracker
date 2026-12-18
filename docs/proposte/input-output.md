@@ -14,6 +14,8 @@
 
 **Requisito.** La skill è scritta in inglese.
 
+**Requisito.** I marker sono `in:` e `out:`.
+
 ## Significato dell'esempio
 
 L'esempio chiede tre cose sulla stessa riga.
@@ -22,50 +24,45 @@ L'esempio chiede tre cose sulla stessa riga.
 - Output dei risultati. `risultato.md`
 - Output delle osservazioni. `difficolta_ad_applicare_la_formula_aliena.md`
 
-La prosa italiana dice il ruolo di ciascun file. Un agente vede tre path tra backtick e deve ancora capire chi è input e chi è output.
-
-## Forma con campi
-
-**Feedback accettato.** La forma con campi è quella da usare. Permette di validare i campi per inserimento, aggiornamento e spostamento.
+## Forma con marker
 
 Riscrittura dell'esempio:
 
 ```markdown
-- [ ] calcolare la radice quadrata di -2. in `formula_che_ci_hanno_insegnato_gli_alieni.md`. out `risultato.md` `difficolta_ad_applicare_la_formula_aliena.md`
+- [ ] calcolare la radice quadrata di -2 in: `formula_che_ci_hanno_insegnato_gli_alieni.md` out: `risultato.md` `difficolta_ad_applicare_la_formula_aliena.md`
 ```
 
-Stesso task, stessi tre file, ruoli distinti. La descrizione del task può restare in italiano o in un'altra lingua. I campi restano `in` e `out`.
+Stesso task, stessi tre file, ruoli distinti. La descrizione del task può restare in italiano o in un'altra lingua.
 
 Altri casi:
 
 ```markdown
 - [ ] rileggere `note.md`
-- [ ] produrre l'elenco. out `elenco.md`
-- [ ] unire `a.md` e `b.md`. out `unione.md`
+- [ ] produrre l'elenco out: `elenco.md`
+- [ ] unire `a.md` e `b.md` out: `unione.md`
+- [ ] put the pot plant in the pot plant pot in: `pot-plant.md` out: `note.md`
 ```
 
-**Proposta.** Se `in` o `out` manca, la riga resta valida. Un task può non avere file.
+Se `in:` o `out:` manca, la riga resta valida. Un task può non avere file.
 
-**Proposta.** Il parser accetta solo i campi. La forma libera non entra nella validazione.
+Il parser accetta i marker. La forma libera non entra nella validazione.
 
 ## Path
 
-**Feedback accettato.** Giornate e file stanno insieme in `<slug-contesto>/`.
+Giornate e file stanno insieme in `<slug-contesto>/`.
 
-**Proposta.** Un path tra backtick è relativo a `<slug-contesto>/`, salvo che sia assoluto.
+Un path tra backtick è relativo a `<slug-contesto>/`, salvo che sia assoluto.
 
-**Proposta.** I file di output possono non esistere ancora. L'agente li crea. I file di input devono esistere quando l'agente esegue il task. Se un input manca, l'agente lascia la checkbox aperta e scrive il problema nel file di output delle osservazioni, se la riga ne nomina uno. Non scrive l'errore sul workday.
+I file di output possono non esistere ancora. L'agente li crea. I file di input devono esistere quando l'agente esegue il task. Se un input manca, l'agente lascia la checkbox aperta e scrive il problema nel file di output delle osservazioni, se la riga ne nomina uno. Non scrive l'errore sul workday.
 
 ## Dove finiscono gli esiti
 
 **Requisito.** Il workday resta minimo.
 
-**Proposta.** Risultati e osservazioni stanno solo nei file `out`.
+Risultati e osservazioni stanno solo nei file `out:`.
 
-**Feedback accettato.** Se un task non nomina un file `out`, si suggerisce all'agente di mettere i risultati e di modificare l'attività aggiungendo `out`.
-
-**Proposta.** L'agente scrive i risultati in un file, poi chiama lo script che aggiorna la riga aggiungendo `out` con quel path, poi chiude la checkbox. Non inventa un file di log sul workday. Il nome di default del file, se l'agente deve sceglierlo, resta una [domanda aperta](../domande-aperte.md).
+Se un task non nomina un file `out:`, l'agente può suggerire il nome del file e aggiungerlo passando dallo script come parametro. Poi chiude la checkbox. Non inventa un file di log sul workday.
 
 ## Attività future
 
-Il lavoro che non entra nello stream corrente va in [future-activities](future-activities.md). Non si mescola con gli `in` e gli `out` della giornata corrente.
+Il lavoro rinviato va in [future-activities](future-activities.md). Non si mescola con gli `in:` e gli `out:` della giornata corrente. Non ci si ritorna.
