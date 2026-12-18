@@ -42,7 +42,9 @@ Lo script elenca. Non chiude giornate e non sposta checkbox.
 
 Se trova più gattini nello stesso stream, la skill lo segnala e suggerisce il merge.
 
-Il merge sposta solo le checkbox non finite dai giorni aperti più vecchi verso il giorno scelto. Poi chiude i giorni svuotati di lavoro aperto, con la stellina. Vedi [close-day](close-day.md).
+Il merge sposta solo le checkbox non finite dai giorni aperti più vecchi verso il giorno scelto. Poi chiude i giorni svuotati di lavoro aperto, con la stellina.
+
+Dopo il sì, la skill chiama lo script dedicato `merge-days`. Vedi [close-day](close-day.md).
 
 ## Cosa non fa
 

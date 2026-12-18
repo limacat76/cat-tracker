@@ -8,7 +8,7 @@ Il sistema è leggero. Serve a tracciare il lavoro in task.
 
 Si usa dentro harness testuali. Un harness testuale è un agente a riga di comando o in chat, come Grok Build, la CLI `grok`, o Claude Code. L'utente invoca una skill. La skill chiama gli script. Gli script leggono e scrivono i file del tracker.
 
-Se l'utente passa direttamente un file di giornata e un task specifico, l'agente legge le istruzioni in fondo a quel file. Da quelle istruzioni ricava che è stato invocato per quell'esecuzione e che deve usare le skill associate.
+Se l'utente passa direttamente un file di giornata e un task specifico, l'agente legge il reminder in fondo a quel file. Dal reminder ricava che è stato invocato per quell'esecuzione. Il formato completo sta nel file della skill `references/workday-format.md`.
 
 ## Supporto
 
@@ -28,7 +28,7 @@ Uno o più file sono i file di giornata (workday).
 
 Ogni file di giornata ha una headline `<slug-contesto> - <data> - <icona>`. La headline è la prima riga. Non servono commenti HTML sotto la headline.
 
-Dopo la headline vengono le checkbox. In fondo al file stanno le istruzioni per gli agenti, in inglese.
+Dopo la headline vengono le checkbox. In fondo al file sta un reminder corto per gli agenti, in inglese, di tre o quattro righe. Il reminder rimanda al file di formato nella skill.
 
 Il gattino marca un giorno aperto. La stellina marca un giorno chiuso.
 
@@ -44,7 +44,7 @@ Ogni task deve essere semplice.
 
 Un agente che legge il workday non deve inquinarsi con dati inutili. Esempi di dati da tenere fuori dalla lettura sono i risultati e lo stato di altre attività.
 
-Un agente non deve inquinare il workday. Le istruzioni in fondo sono regole fisse, non esiti e non stato di esecuzione.
+Un agente non deve inquinare il workday. Il reminder in fondo è un promemoria fisso, non un manuale, non un esito e non stato di esecuzione.
 
 ## Input e output
 
@@ -62,9 +62,13 @@ I marker sulla riga sono `in:` e `out:`.
 
 La skill è scritta in inglese. Deve poter essere usata da utenti di altre lingue.
 
+Le skill sono scritte con progressive disclosure. Vedi [progressive disclosure](proposte/progressive-disclosure.md).
+
 Ci sono due livelli. Le skill le chiama l'utente. Gli script automatizzano il lavoro.
 
 Le skill utente sono `setup-cat-tracker`, `find-open-days`, `close-day`, `postpone-task`, `add-task` e `start-tracker`.
+
+`start-tracker` è una skill di scaffolding. Crea un solo giorno, oggi o la data scelta. Se copia da un altro stream, ripropone gli step di intento di tutte le giornate, anche chiuse. Copia le checkbox. Non copia i file.
 
 Gli agenti scrivono sul tracker tramite script. Il runtime è Python 3. La documentazione lo segnala come prerequisito.
 
@@ -84,7 +88,7 @@ Il comando sposta solo le checkbox non finite su un'altra giornata. Un esempio d
 
 `close-day` chiude anche se oggi non è un giorno lavorativo.
 
-Uno stream può avere più giorni col gattino. Il merge sposta solo le checkbox non finite e chiude i giorni vecchi con la stellina. `find-open-days` suggerisce quel merge quando trova più gattini.
+Uno stream può avere più giorni col gattino. Il merge sposta solo le checkbox non finite e chiude i giorni vecchi con la stellina. `find-open-days` suggerisce quel merge quando trova più gattini. Dopo il sì, lo script `merge-days` esegue il merge.
 
 ## Giorni aperti
 
@@ -112,4 +116,4 @@ Nel copiare quell'attività principale si copiano solo gli step non ancora chius
 
 ## Cosa questo file non decide
 
-Il dettaglio degli script, i flag di `add-task` e `start-tracker`, e il path esatto del file di setup per ogni harness stanno in [docs/proposte](proposte/README.md) e in [domande aperte](domande-aperte.md).
+Il dettaglio degli script, il testo definitivo del reminder, e il path esatto del file di setup per ogni harness stanno in [docs/proposte](proposte/README.md) e in [domande aperte](domande-aperte.md).

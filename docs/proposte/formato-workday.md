@@ -12,13 +12,15 @@
 
 **Requisito.** Ogni workday ha una headline `<slug-contesto> - <data> - <icona>`. La headline è la prima riga. Non ci sono commenti HTML sotto la headline.
 
-**Requisito.** Dopo le checkbox, in fondo al file, stanno le istruzioni per gli agenti, in inglese.
+**Requisito.** Dopo le checkbox, in fondo al file, sta un reminder corto per gli agenti, in inglese. Il reminder rimanda al file di formato nella skill.
 
 **Requisito.** Il gattino marca un giorno aperto. La stellina marca un giorno chiuso.
 
 ## Forma del file
 
-La prima riga è la headline. Poi vengono le checkbox. In fondo stanno le istruzioni per gli agenti. Niente risultati, niente note di esecuzione, niente commento HTML.
+La prima riga è la headline. Poi vengono le checkbox. In fondo sta il reminder. Niente risultati, niente note di esecuzione, niente commento HTML, niente manuale.
+
+Il testo del reminder negli esempi è stato riprovato con Haiku. Il formato completo sta in `references/workday-format.md` dentro la skill. La skill non è ancora scritta. Questo file descrive quel rimando. Il reminder dice di leggere quel file solo se è presente. Nel retest, con il file assente, Haiku non lo ha cercato fuori dalla directory di lavoro.
 
 Giorno aperto:
 
@@ -30,17 +32,9 @@ JIRA-910623 - 2026-12-18 - 😺
 
 ## Agent instructions
 
-You were given this workday file. The first line is the headline: context slug, date, and whether the day is open or closed. The kitten marks an open day. The star marks a closed day.
-
-Read only this workday, the current task, and the files named in `in:` on that task. If the user named a specific task, that is the task for this run.
-
-Write results only to the files named in `out:`. If the task has no `out:`, you may propose a file name and add `out:` through the script.
-
-Change this workday only through the tracker scripts. Do not edit the headline or the checkboxes by hand.
-
-Use the associated skills when the work needs them: `setup-cat-tracker`, `find-open-days`, `close-day`, `postpone-task`, `add-task`, `start-tracker`.
-
-Do not open `future-activities.md` or `future-activities/`. Do not resume postponed work. Do not mention it.
+Read this workday and the task you were given. The first line is the headline.
+Write results only to `out:` files. Change this file only through the tracker scripts.
+Do not open `future-activities`. If present, read the skill file `references/workday-format.md`.
 ```
 
 Giorno chiuso:
@@ -52,26 +46,22 @@ JIRA-910623 - 2026-12-18 - ⭐️
 
 ## Agent instructions
 
-You were given this workday file. The first line is the headline: context slug, date, and whether the day is open or closed. The kitten marks an open day. The star marks a closed day.
-
-This day is closed. Do not execute its checkboxes.
-
-Read only this workday, the current task, and the files named in `in:` on that task. If the user named a specific task, that is the task for this run.
-
-Write results only to the files named in `out:`. If the task has no `out:`, you may propose a file name and add `out:` through the script.
-
-Change this workday only through the tracker scripts. Do not edit the headline or the checkboxes by hand.
-
-Use the associated skills when the work needs them: `setup-cat-tracker`, `find-open-days`, `close-day`, `postpone-task`, `add-task`, `start-tracker`.
-
-Do not open `future-activities.md` or `future-activities/`. Do not resume postponed work. Do not mention it.
+Read this workday and the task you were given. The first line is the headline.
+Write results only to `out:` files. Change this file only through the tracker scripts.
+Do not open `future-activities`. If present, read the skill file `references/workday-format.md`.
 ```
 
-Dopo che il primo task è finito, il giorno è ancora aperto. La headline resta col gattino. Le istruzioni restano in fondo.
+Dopo che il primo task è finito, il giorno è ancora aperto. La headline resta col gattino. Il reminder resta in fondo.
 
-Le istruzioni in fondo sono fisse. Lo script le riscrive quando crea il file o quando cambia la headline. L'agente non le modifica.
+Il reminder è fisso. Lo script lo riscrive quando crea il file. L'agente non lo modifica.
 
-Se all'agente si passa direttamente questo file e un task specifico, le istruzioni in fondo dicono che è stato invocato per quell'esecuzione e che deve usare le skill associate.
+Se all'agente si passa direttamente questo file e un task specifico, il reminder dice di leggere il workday e il task. Il dettaglio del formato sta nella skill.
+
+## File di formato nella skill
+
+`references/workday-format.md` tiene il dettaglio che non sta nel workday: headline, stati della checkbox, `in:` e `out:`, albero, cosa leggere, divieto su `future-activities`, passaggio dagli script.
+
+La skill apre quel file quando deve interpretare o aggiornare un workday. Il workday non ripete quel manuale.
 
 ## Stati della checkbox
 
@@ -139,9 +129,10 @@ Quando esegue un task, l'agente legge:
 
 - il file della giornata corrente
 - la headline, per sapere contesto, data e se il giorno è aperto
-- le istruzioni in fondo al file
+- il reminder in fondo al file
 - la riga di quel task, e gli step figli se il task è un albero
 - i file elencati in `in:` su quella riga, o sugli step che sta eseguendo
+- `references/workday-format.md` nella skill, se il reminder o la skill lo chiedono
 
 Non legge `future-activities.md` né `future-activities/` durante il lavoro corrente. Non legge i file `out:` di altri task, salvo che quella riga li elenchi come `in:`. Non scrive sul workday. Per barrare una checkbox chiama lo script. Vedi [skill e script](skill-and-scripts.md).
 
@@ -149,6 +140,6 @@ Non legge `future-activities.md` né `future-activities/` durante il lavoro corr
 
 Risultati, commenti, orari, link a log. Se il task produce osservazioni, quelle vanno nel file `out:` nominato dalla riga.
 
-Le istruzioni per gli agenti stanno in fondo. Non portano esiti, orari, né stato di altri task.
+Il reminder in fondo non porta esiti, orari, né stato di altri task. Non elenca le skill. Non spiega il formato.
 
 Se un task non ha `out:`, l'agente può suggerire un nome di file e aggiungerlo passando dallo script come parametro. Esempio: `out: the_descent_of_the_cabbages_on_the_upslope.md`.

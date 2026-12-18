@@ -12,7 +12,7 @@
 
 **Requisito.** Ogni stream ha uno `<slug-contesto>`. Il contesto si passa come parametro.
 
-**Requisito.** Ogni workday ha una headline `<slug-contesto> - <data> - <icona>`. La headline è la prima riga. In fondo al file stanno le istruzioni per gli agenti.
+**Requisito.** Ogni workday ha una headline `<slug-contesto> - <data> - <icona>`. La headline è la prima riga. In fondo al file sta il reminder per gli agenti.
 
 ## Directory dello stream
 
@@ -30,7 +30,7 @@ Un tracker per stream. L'utente può avere più stream, oppure uno solo enorme. 
 
 `--context` accetta il path della directory `<slug-contesto>/`, oppure il solo slug se si riesce a ricavare la directory dal contesto e dalle memorie. Se riguarda un ticket di progetto e di solito si usa una directory particolare, quello basta. Se non ci sono abbastanza dati, il comando o la skill si ferma e chiede.
 
-La headline del workday porta già slug, data e icona. Non c'è un commento HTML sotto la headline. Le istruzioni per gli agenti stanno in fondo al file, dopo le checkbox.
+La headline del workday porta già slug, data e icona. Non c'è un commento HTML sotto la headline. Il reminder per gli agenti sta in fondo al file, dopo le checkbox.
 
 ## Albero proposto
 
@@ -49,7 +49,7 @@ JIRA-910623/
 
 | Path | Ruolo |
 | --- | --- |
-| `<slug-contesto>/AAAA-MM-GG.md` | Un file di workday per data. La prima riga è la headline. In fondo stanno le istruzioni per gli agenti. |
+| `<slug-contesto>/AAAA-MM-GG.md` | Un file di workday per data. La prima riga è la headline. In fondo sta il reminder. |
 | file nella stessa directory | Input e output nominati dalle checkbox. |
 | `future-activities.md` | Indice del lavoro rinviato fuori da questo stream. |
 | `future-activities/` | Un file di handoff per ogni attività rinviata. |
@@ -60,7 +60,7 @@ I path nelle checkbox sono relativi a `<slug-contesto>/`. Un path assoluto è am
 
 Il nome del file di giornata è la data `AAAA-MM-GG.md`. `close-day` usa quel nome per trovare il giorno da chiudere e il giorno di destinazione.
 
-Le note di lettura di un giorno stanno in fondo a quel workday, in inglese, insieme alle istruzioni per gli agenti.
+In fondo al workday sta il reminder corto. Il formato completo sta nella skill, non nel giorno.
 
 ## Cosa non entra nella giornata
 

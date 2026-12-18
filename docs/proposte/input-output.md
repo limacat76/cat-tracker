@@ -61,7 +61,7 @@ I file di output possono non esistere ancora. L'agente li crea. I file di input 
 
 Risultati e osservazioni stanno solo nei file `out:`.
 
-Se un task non nomina un file `out:`, l'agente può suggerire il nome del file e aggiungerlo passando dallo script come parametro. Poi chiude la checkbox. Le istruzioni in fondo al workday ripetono questa regola. L'agente non aggiunge un file di log sul workday.
+Se un task non nomina un file `out:`, l'agente può suggerire il nome del file e aggiungerlo passando dallo script come parametro. Poi chiude la checkbox. Il reminder in fondo al workday dice di scrivere gli esiti solo nei file `out:`. Il dettaglio sta nella skill. L'agente non aggiunge un file di log sul workday.
 
 ## Attività future
 

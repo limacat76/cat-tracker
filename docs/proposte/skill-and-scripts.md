@@ -4,28 +4,28 @@
 
 **Requisito.** La skill è scritta in inglese.
 
+**Requisito.** Le skill sono scritte con progressive disclosure. Vedi [progressive disclosure](progressive-disclosure.md).
+
 **Requisito.** Ci sono due livelli. Le skill le chiama l'utente. Gli script automatizzano il lavoro.
 
 **Requisito.** Gli agenti scrivono sul tracker tramite script. Il runtime è Python 3.
 
-**Requisito.** Se l'utente passa un file di giornata e un task specifico, l'agente usa le istruzioni in fondo a quel file.
+**Requisito.** Se l'utente passa un file di giornata e un task specifico, l'agente usa il reminder in fondo a quel file.
 
 ## Skill utente
 
 - `setup-cat-tracker`. Scrive il setup utente dei giorni lavorativi.
-- `find-open-days`. Cerca gli stream con almeno un gattino. Se uno stream ha più gattini, suggerisce il merge.
+- `find-open-days`. Cerca gli stream con almeno un gattino. Se uno stream ha più gattini, suggerisce il merge. Dopo il sì, chiama `merge-days`.
 - `close-day`. Chiude il giorno e sposta le checkbox non finite.
 - `postpone-task`. Rinvia un'attività fuori dallo stream corrente.
 - `add-task`. Aggiunge uno o più task a un tracker.
-- `start-tracker`. Crea un tracker alla giornata di oggi, con uno o più task.
+- `start-tracker`. Scaffolding. Crea un tracker con un solo giorno, oggi o la data scelta, e uno o più task.
 
-Esempio di invocazione di `start-tracker`: lavorare sul task JIRA-123 e copiare da JIRA-122 le attività di esempio.
-
-Ogni skill chiama lo script omonimo per i passi deterministici.
+Ogni skill chiama lo script per i passi deterministici. `SKILL.md` resta corto. Il formato del workday sta in `references/workday-format.md`.
 
 ## Script
 
-Gli script fanno i passi deterministici: creare il tracker, aggiungere un task, barrare una checkbox, aggiungere `out:`, chiudere il giorno, unire più gattini, rinviare, cercare i gattini, aggiornare la headline, scrivere le istruzioni in fondo al workday.
+Gli script fanno i passi deterministici: creare il tracker, aggiungere un task, barrare una checkbox, aggiungere `out:`, chiudere il giorno, unire più gattini, rinviare, cercare i gattini, aggiornare la headline, scrivere il reminder in fondo al workday.
 
 ```text
 add-task --workday JIRA-910623/2026-12-18.md --text "La discesa dei cavoli in salita" --in discesa.md --out cavoli.md strada.md
@@ -33,11 +33,32 @@ add-task --workday JIRA-910623/2026-12-18.md --text "La discesa dei cavoli in sa
 
 `add-task` accetta uno o più task nello stesso lancio.
 
+## start-tracker
+
 ```text
-start-tracker --context JIRA-123 --from JIRA-122
+/start-tracker voglio fare lo stream metti-a-dieta-lelefante copia da veterinario-per-la-scimmia
+start-tracker --context metti-a-dieta-lelefante --from veterinario-per-la-scimmia
 ```
 
-`start-tracker` crea `<slug-contesto>/` se manca, crea il workday di oggi con headline, checkbox e istruzioni in fondo, e mette i task dati oppure copia le attività di esempio dallo stream indicato.
+`start-tracker` crea `<slug-contesto>/` se manca. Crea un solo workday. La data è oggi, oppure la data scelta dall'utente.
+
+Senza `--from`, mette i task detti dall'utente.
+
+Con `--from`, legge le checkbox di tutte le giornate dello stream di origine, aperte e chiuse. Le ripropone come step di intento sul nuovo giorno, di nuovo `- [ ]`. Non copia i file di input e output. Quei path restano sulla riga, da popolare. L'utente poi corregge i testi. Esempio: l'elefante non è il veterinario o il dietologo.
+
+Uno stream modello, per esempio `chiamare-esperto-per-animale`, può già avere i task pronti da copiare.
+
+Non copia `future-activities`. Non riapre i giorni dello stream di origine.
+
+## merge-days
+
+Il merge lo esegue lo script dedicato `merge-days`. Non è una skill utente. `find-open-days` lo suggerisce. Dopo il sì, lo chiama.
+
+```text
+merge-days --context JIRA-910623
+```
+
+`close-day` chiude un giorno e manda il lavoro aperto al giorno lavorativo dopo. Il merge raccoglie più giorni col gattino verso oggi, o verso il giorno dopo se oggi è già chiuso.
 
 ## Runtime
 
@@ -53,21 +74,22 @@ Questi due progetti non usano Python come runtime principale degli script. La sc
 
 ## Cosa passa dallo script
 
-L'agente, finito un task, barra la checkbox tramite script. Non scrive altro sul workday. Non modifica le istruzioni in fondo.
+L'agente, finito un task, barra la checkbox tramite script. Non scrive altro sul workday. Non modifica il reminder in fondo.
 
-Barrare, aggiungere `out:`, aggiungere un task, spostare, rinviare, chiudere il giorno, unire più gattini, cambiare l'icona della headline e scrivere le istruzioni in fondo passano dallo script. L'agente può scrivere i file `out:` del task, perché sono il prodotto del lavoro.
+Barrare, aggiungere `out:`, aggiungere un task, spostare, rinviare, chiudere il giorno, unire più gattini, cambiare l'icona della headline e scrivere il reminder passano dallo script. L'agente può scrivere i file `out:` del task, perché sono il prodotto del lavoro.
 
-## Cosa dicono le istruzioni in fondo al workday
+## Reminder in fondo al workday
 
-Testo in inglese, di questo tenore:
+Testo riprovato con Haiku, in inglese. File di formato assente e presente.
 
-- You were given this workday file. The first line is the headline.
-- Read only this workday, the current task, and the files named in `in:`.
-- If the user named a specific task, that is the task for this run.
-- Write results to the files named in `out:`.
-- Change the workday only through the scripts.
-- If the task has no `out:`, you may propose a file name and add `out:` through the script.
-- Use the associated skills: `setup-cat-tracker`, `find-open-days`, `close-day`, `postpone-task`, `add-task`, `start-tracker`.
-- Do not open `future-activities.md` or `future-activities/`. Do not resume postponed work. Do not mention it.
+```markdown
+## Agent instructions
+
+Read this workday and the task you were given. The first line is the headline.
+Write results only to `out:` files. Change this file only through the tracker scripts.
+Do not open `future-activities`. If present, read the skill file `references/workday-format.md`.
+```
+
+Il dettaglio sta in `references/workday-format.md`. Vedi [formato del workday](formato-workday.md).
 
 Le skill non sono ancora scritte. Questo file è solo design.

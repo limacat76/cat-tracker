@@ -14,7 +14,7 @@
 
 Durante il lavoro corrente l'agente non apre `future-activities.md`. Non apre `future-activities/`. Non ripropone quelle attività. Non le esegue. Non chiede quando si faranno. Non le rimette nel workday.
 
-Questo vale anche se l'agente ricorda il problema. Un'attività rinviata è fuori da questa storia, come una nota "non in questo ticket" in fondo a un task. Le istruzioni in fondo al workday ripetono questo divieto.
+Questo vale anche se l'agente ricorda il problema. Un'attività rinviata è fuori da questa storia, come una nota "non in questo ticket" in fondo a un task. Il reminder in fondo al workday ripete questo divieto.
 
 ## Esempio
 

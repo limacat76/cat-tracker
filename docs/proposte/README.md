@@ -13,6 +13,7 @@ Ordine di lettura:
 7. [Attività future](future-activities.md)
 8. [Ricerca dei giorni aperti](find-open-days.md)
 9. [Skill e script](skill-and-scripts.md)
+10. [Progressive disclosure](progressive-disclosure.md)
 
 I punti da rivedere insieme stanno in [domande aperte](../domande-aperte.md).
 
@@ -20,11 +21,13 @@ I punti da rivedere insieme stanno in [domande aperte](../domande-aperte.md).
 
 Ogni stream è una directory `<slug-contesto>/`. Dentro stanno le giornate e i file del lavoro. Il setup dei giorni lavorativi è dell'utente, fuori da quello stream.
 
-Un agente che esegue un task legge la riga di quel task, le istruzioni in fondo al workday, e i file che la riga nomina. Scrive gli esiti nei file di output. Sul workday non scrive a mano. Passa da uno script.
+Un agente che esegue un task legge la riga di quel task, il reminder in fondo al workday, e i file che la riga nomina. Il formato completo sta in `references/workday-format.md` nella skill. Scrive gli esiti nei file di output. Sul workday non scrive a mano. Passa da uno script.
 
 Skill, comandi e parametri sono in inglese.
 
 Le skill utente sono `setup-cat-tracker`, `find-open-days`, `close-day`, `postpone-task`, `add-task` e `start-tracker`.
+
+Le skill seguono la [progressive disclosure](progressive-disclosure.md).
 
 Due forme restano scartate:
 
@@ -37,4 +40,4 @@ Due forme restano scartate:
 
 **Requisito.** Si sposta più lavoro possibile verso lo scripting. La documentazione segnala Python 3 come prerequisito.
 
-**Proposta.** Lo script è l'unico scrittore delle checkbox, della headline, delle istruzioni in fondo al workday, di `future-activities.md` e dei file in `future-activities/`. L'agente può ancora creare o aggiornare i file `out:` del task, perché quelli sono gli esiti del lavoro.
+**Requisito.** Lo script è l'unico scrittore delle checkbox, della headline, del reminder in fondo al workday, di `future-activities.md` e dei file in `future-activities/`. L'agente può ancora creare o aggiornare i file `out:` del task, perché quelli sono gli esiti del lavoro.

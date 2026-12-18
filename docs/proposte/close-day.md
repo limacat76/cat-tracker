@@ -48,25 +48,29 @@ Poi, per ogni attività di primo livello:
 
 Le checkbox non finite spariscono dal file originale.
 
-Se la destinazione ha già delle checkbox, le nuove vanno in coda, prima delle istruzioni per gli agenti.
+Se la destinazione ha già delle checkbox, le nuove vanno in coda, prima del reminder per gli agenti.
 
 Le checkbox già chiuse non si copiano. Il comando non cancella i file di input o di output. Non tocca `future-activities.md`. Non legge `future-activities/`.
 
-Se il file di destinazione non esiste, `close-day` lo crea con la headline, il gattino e le istruzioni per gli agenti in fondo.
+Se il file di destinazione non esiste, `close-day` lo crea con la headline, il gattino e il reminder corto in fondo.
 
-A chiusura riuscita, la headline del giorno chiuso passa dal gattino alla stellina. Le istruzioni in fondo restano, e dicono che il giorno è chiuso.
+A chiusura riuscita, la headline del giorno chiuso passa dal gattino alla stellina. Il reminder in fondo resta.
 
 ## Più giorni col gattino
 
 Uno stream può avere più giornate col gattino, se l'utente è disordinato o si è dimenticato. In quel caso la skill `find-open-days` suggerisce un merge nel giorno corrente. Se oggi è già chiuso, suggerisce il merge nel giorno dopo.
 
-Il merge sposta solo le checkbox non finite dai giorni aperti più vecchi verso il giorno scelto. Poi chiude i giorni svuotati di lavoro aperto, con la stellina. Le checkbox già finite restano sul giorno vecchio. Le istruzioni in fondo restano su ogni file.
+Il merge sposta solo le checkbox non finite dai giorni aperti più vecchi verso il giorno scelto. Poi chiude i giorni svuotati di lavoro aperto, con la stellina. Le checkbox già finite restano sul giorno vecchio. Il reminder in fondo resta su ogni file.
 
-Il merge, dopo la conferma, passa da uno script. `find-open-days` lo suggerisce. Non lo esegue da solo.
+Dopo la conferma, il merge lo esegue lo script dedicato `merge-days`. `find-open-days` lo suggerisce. Non lo esegue da solo. `close-day` resta la chiusura di un giorno verso la prossima giornata lavorativa.
+
+```text
+merge-days --context JIRA-910623
+```
 
 ## Esempio
 
-Giorno `JIRA-910623/2026-12-18.md` prima di `close-day`, Friday, setup Monday-Friday. Le istruzioni in fondo sono omesse in questo frammento. Nel file stanno dopo le checkbox.
+Giorno `JIRA-910623/2026-12-18.md` prima di `close-day`, Friday, setup Monday-Friday. Il reminder in fondo è omesso in questo frammento. Nel file sta dopo le checkbox.
 
 ```markdown
 JIRA-910623 - 2026-12-18 - 😺
@@ -91,7 +95,7 @@ JIRA-910623 - 2026-12-21 - 😺
 - [ ] rivedere il testo di `bozza.md` out: `bozza.md`
 ```
 
-La checkbox non finita è stata spostata. Sul giorno chiuso restano le checkbox finite e gli alberi parziali descritti in [albero](albero.md). In entrambi i file, in fondo, restano le istruzioni per gli agenti.
+La checkbox non finita è stata spostata. Sul giorno chiuso restano le checkbox finite e gli alberi parziali descritti in [albero](albero.md). In entrambi i file, in fondo, resta il reminder.
 
 ## Idempotenza
 
@@ -99,4 +103,4 @@ Rilanciare `close-day` sullo stesso giorno, a spostamento già fatto, lascia i f
 
 ## Cosa il comando non fa
 
-Non esegue i task. Non legge i file `in:` e `out:`, salvo per copiare la riga così com'è. Non marca da solo una checkbox semplice come fatta. Sulle attività ad albero applica le regole in [albero](albero.md). Non salta le festività. Non tocca altri stream. Non legge `future-activities`. Non cerca gli stream aperti. Quella ricerca è di `find-open-days`.
+Non esegue i task. Non legge i file `in:` e `out:`, salvo per copiare la riga così com'è. Non marca da solo una checkbox semplice come fatta. Sulle attività ad albero applica le regole in [albero](albero.md). Non salta le festività. Non tocca altri stream. Non legge `future-activities`. Non cerca gli stream aperti. Quella ricerca è di `find-open-days`. Non unisce più gattini. Quel passo è di `merge-days`.
