@@ -1,0 +1,19 @@
+---
+name: start-tracker
+description: Creates a Cat-Tracker stream with one workday and optional tasks copied from another stream. Use when the user asks to start a tracker, open a new stream, or run start-tracker.
+---
+
+# start-tracker
+
+Create one stream directory and one workday. Copy checkbox text when asked. Do not copy input or output files.
+
+## Steps
+
+1. Take the new stream slug from the user. Use today unless the user named a date.
+2. If the user named tasks, run `python3 ../../scripts/start-tracker --context <slug> --text "<short text>"` from this skill directory. Repeat `--text` for more tasks. Add `--day YYYY-MM-DD` when the date is not today.
+3. If the user asked to copy another stream, add `--from <source-stream>`. The script copies intent checkboxes from every workday in that stream, open and closed, as `- [ ]`. It does not copy files or `future-activities`.
+4. Tell the user to correct copied task text when the new stream is not the same work.
+
+## Further reading
+
+- Workday shape: [references/workday-format.md](references/workday-format.md)

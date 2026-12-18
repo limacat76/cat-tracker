@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Copy the design examples, run close-day, and compare with the expected files."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+EXAMPLES = ROOT / "dev-request" / "docs" / "esempi"
+
+
+def run_close(stream: Path) -> None:
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS / "close-day"),
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+        ],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise SystemExit(result.stderr or result.stdout)
+
+
+def main() -> int:
+    tmp = Path(tempfile.mkdtemp())
+    try:
+        jira = tmp / "JIRA-910623"
+        chapter = tmp / "write-chapter"
+        shutil.copytree(EXAMPLES / "JIRA-910623", jira)
+        shutil.copytree(EXAMPLES / "write-chapter", chapter)
+        run_close(jira)
+        run_close(chapter)
+        closed = (jira / "2026-12-18.md").read_text(encoding="utf-8")
+        dest = (jira / "2026-12-21.md").read_text(encoding="utf-8")
+        if "⭐️" not in closed.splitlines()[0]:
+            raise SystemExit("JIRA closed headline is not a star")
+        if "- [ ]" in closed:
+            raise SystemExit("JIRA closed day still has an open checkbox")
+        if "calcolare la radice quadrata" not in dest or "rivedere il testo" not in dest:
+            raise SystemExit("JIRA destination is missing moved tasks")
+        expected_closed = (
+            EXAMPLES / "write-chapter" / "dopo-close-day-2026-12-18.md"
+        ).read_text(encoding="utf-8")
+        expected_dest = (
+            EXAMPLES / "write-chapter" / "dopo-close-day-2026-12-21.md"
+        ).read_text(encoding="utf-8")
+        got_closed = (chapter / "2026-12-18.md").read_text(encoding="utf-8")
+        got_dest = (chapter / "2026-12-21.md").read_text(encoding="utf-8")
+        if got_closed != expected_closed:
+            raise SystemExit("write-chapter closed day does not match the example")
+        if got_dest != expected_dest:
+            raise SystemExit("write-chapter destination does not match the example")
+        print("examples ok")
+        return 0
+    finally:
+        shutil.rmtree(tmp)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

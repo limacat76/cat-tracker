@@ -1,0 +1,240 @@
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+EXAMPLES = ROOT / "dev-request" / "docs" / "esempi"
+
+
+def run_script(name: str, *args: str, cwd: Path | None = None, env: dict | None = None):
+    merged = os.environ.copy()
+    if env:
+        merged.update(env)
+    return subprocess.run(
+        [sys.executable, str(SCRIPTS / name), *args],
+        cwd=cwd or ROOT,
+        env=merged,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+
+class PluginTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp())
+        self.home = Path(tempfile.mkdtemp())
+        self.env = {
+            "GROK_HOME": str(self.home / "grok"),
+            "CLAUDE_CONFIG_DIR": str(self.home / "claude"),
+            "HOME": str(self.home),
+        }
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmp)
+        shutil.rmtree(self.home)
+
+    def copy_example(self, name: str) -> Path:
+        dest = self.tmp / name
+        shutil.copytree(EXAMPLES / name, dest)
+        return dest
+
+    def test_close_day_moves_open_jira_tasks_to_monday(self) -> None:
+        stream = self.copy_example("JIRA-910623")
+        result = run_script(
+            "close-day", "--context", str(stream), "--day", "2026-12-18", env=self.env
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        closed = (stream / "2026-12-18.md").read_text(encoding="utf-8")
+        dest = (stream / "2026-12-21.md").read_text(encoding="utf-8")
+        self.assertIn("JIRA-910623 - 2026-12-18 - ⭐️", closed)
+        self.assertNotIn("- [ ]", closed)
+        self.assertIn("calcolare la radice quadrata", dest)
+        self.assertIn("rivedere il testo", dest)
+        again = run_script(
+            "close-day", "--context", str(stream), "--day", "2026-12-18", env=self.env
+        )
+        self.assertEqual(again.returncode, 0, again.stderr)
+        self.assertEqual(dest, (stream / "2026-12-21.md").read_text(encoding="utf-8"))
+
+    def test_close_day_matches_write_chapter_examples(self) -> None:
+        stream = self.copy_example("write-chapter")
+        result = run_script(
+            "close-day", "--context", str(stream), "--day", "2026-12-18", env=self.env
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        expected_closed = (EXAMPLES / "write-chapter" / "dopo-close-day-2026-12-18.md").read_text(
+            encoding="utf-8"
+        )
+        expected_dest = (EXAMPLES / "write-chapter" / "dopo-close-day-2026-12-21.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertEqual(
+            (stream / "2026-12-18.md").read_text(encoding="utf-8"), expected_closed
+        )
+        self.assertEqual(
+            (stream / "2026-12-21.md").read_text(encoding="utf-8"), expected_dest
+        )
+
+    def test_add_task_matches_design_example(self) -> None:
+        stream = self.copy_example("JIRA-910623")
+        workday = stream / "2026-12-18.md"
+        result = run_script(
+            "add-task",
+            "--workday",
+            str(workday),
+            "--text",
+            "La discesa dei cavoli in salita",
+            "--in",
+            "discesa.md",
+            "--out",
+            "cavoli.md",
+            "strada.md",
+            env=self.env,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = workday.read_text(encoding="utf-8")
+        self.assertIn(
+            "- [ ] La discesa dei cavoli in salita in: `discesa.md` out: `cavoli.md` `strada.md`",
+            text,
+        )
+
+    def test_start_tracker_from_copies_intent_not_files(self) -> None:
+        source = self.copy_example("write-chapter")
+        dest = self.tmp / "nuovo-capitolo"
+        result = run_script(
+            "start-tracker",
+            "--context",
+            str(dest),
+            "--from",
+            str(source),
+            "--day",
+            "2026-12-18",
+            env=self.env,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = (dest / "2026-12-18.md").read_text(encoding="utf-8")
+        self.assertIn("- [ ] scrivere il capitolo out: `capitolo.md`", text)
+        self.assertIn("- [ ] raccogliere le fonti out: `fonti.md`", text)
+        self.assertNotIn("- [x]", text)
+        self.assertFalse((dest / "fonti.md").exists())
+
+    def test_find_open_days_and_merge(self) -> None:
+        stream = self.tmp / "merge-stream"
+        first = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-17",
+            "--text",
+            "old open",
+            env=self.env,
+        )
+        second = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "today open",
+            env=self.env,
+        )
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        listed = run_script("find-open-days", "--path", str(self.tmp), env=self.env)
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertIn("merge-stream 2026-12-17 2026-12-18", listed.stdout)
+        merged = run_script("merge-days", "--context", str(stream), env=self.env)
+        self.assertEqual(merged.returncode, 0, merged.stderr)
+        open_files = []
+        closed_files = []
+        for path in sorted(stream.glob("????-??-??.md")):
+            text = path.read_text(encoding="utf-8")
+            if "😺" in text.splitlines()[0]:
+                open_files.append(text)
+            else:
+                closed_files.append(text)
+        self.assertEqual(len(open_files), 1)
+        self.assertIn("- [ ] today open", open_files[0])
+        self.assertIn("- [ ] old open", open_files[0])
+        self.assertTrue(closed_files)
+        self.assertTrue(all("old open" not in text for text in closed_files))
+
+    def test_postpone_writes_future_files_and_removes_checkbox(self) -> None:
+        stream = self.copy_example("JIRA-910623")
+        result = run_script(
+            "postpone-task",
+            "--context",
+            str(stream),
+            "--from",
+            "2026-12-18",
+            "--task",
+            "2",
+            env=self.env,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        workday = (stream / "2026-12-18.md").read_text(encoding="utf-8")
+        self.assertNotIn("rivedere il testo", workday)
+        index = (stream / "future-activities.md").read_text(encoding="utf-8")
+        self.assertIn("rivedere il testo di `bozza.md`", index)
+        self.assertTrue(any((stream / "future-activities").glob("*.md")))
+
+    def test_setup_saturday_changes_friday_destination(self) -> None:
+        setup = run_script("setup-cat-tracker", "--saturday", env=self.env)
+        self.assertEqual(setup.returncode, 0, setup.stderr)
+        stream = self.tmp / "sat"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "friday work",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        closed = run_script(
+            "close-day", "--context", str(stream), "--day", "2026-12-18", env=self.env
+        )
+        self.assertEqual(closed.returncode, 0, closed.stderr)
+        self.assertTrue((stream / "2026-12-19.md").is_file())
+
+    def test_close_day_rejects_saturday_destination_by_default(self) -> None:
+        stream = self.tmp / "nosat"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "x",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        closed = run_script(
+            "close-day",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--to",
+            "2026-12-19",
+            env=self.env,
+        )
+        self.assertNotEqual(closed.returncode, 0)
+        self.assertIn("not a working day", closed.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

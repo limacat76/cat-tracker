@@ -1,0 +1,394 @@
+from __future__ import annotations
+
+import re
+from datetime import date, datetime
+from pathlib import Path
+
+from .context import resolve_context, stream_slug
+from .errors import TrackerError
+from .setup import (
+    detect_harness,
+    is_working_day,
+    load_working_days,
+    next_working_day,
+    render_setup,
+    setup_write_path,
+)
+from .workday import (
+    CLOSED_ICON,
+    OPEN_ICON,
+    REMINDER,
+    Task,
+    Workday,
+    already_present,
+    list_workdays,
+    parse_workday,
+    remove_task,
+    split_for_close,
+    task_by_number,
+    write_workday,
+)
+
+FUTURE_INDEX = """# Future activities
+
+Do not resume these. They are out of scope for the current stream.
+"""
+
+
+def today() -> date:
+    return date.today()
+
+
+def parse_day(value: str | None, default: date | None = None) -> date:
+    if value is None:
+        return default or today()
+    try:
+        return date.fromisoformat(value)
+    except ValueError as exc:
+        raise TrackerError(f"invalid date {value}") from exc
+
+
+def workday_path(stream: Path, day: date) -> Path:
+    return stream / f"{day.isoformat()}.md"
+
+
+def load_day(stream: Path, day: date) -> Workday:
+    path = workday_path(stream, day)
+    if not path.is_file():
+        raise TrackerError(f"missing workday {path}")
+    workday = parse_workday(path)
+    if workday.day != day:
+        raise TrackerError(f"{path} headline date does not match the file name")
+    return workday
+
+
+def new_workday(slug: str, day: date, tasks: list[Task] | None = None) -> Workday:
+    return Workday(slug=slug, day=day, icon=OPEN_ICON, tasks=tasks or [], reminder=REMINDER)
+
+
+def append_tasks(workday: Workday, incoming: list[Task]) -> None:
+    for task in incoming:
+        if not already_present(workday.tasks, task):
+            workday.tasks.append(task)
+
+
+def close_day(
+    context: str,
+    day_value: str | None = None,
+    to_value: str | None = None,
+    cwd: Path | None = None,
+) -> str:
+    stream = resolve_context(context, cwd)
+    source_day = parse_day(day_value)
+    source = load_day(stream, source_day)
+    working_days = load_working_days(cwd)
+    if to_value:
+        dest_day = parse_day(to_value)
+        if not is_working_day(dest_day, working_days):
+            raise TrackerError(f"{dest_day.isoformat()} is not a working day")
+    else:
+        dest_day = next_working_day(source_day, working_days)
+    kept: list[Task] = []
+    moved: list[Task] = []
+    for task in source.tasks:
+        keep, move = split_for_close(task)
+        if keep is not None:
+            kept.append(keep)
+        if move is not None:
+            moved.append(move)
+    dest_path = workday_path(stream, dest_day)
+    if moved:
+        if dest_path.is_file():
+            dest = parse_workday(dest_path)
+            if not dest.open:
+                raise TrackerError(f"{dest_path} is already closed")
+        else:
+            dest = new_workday(source.slug, dest_day)
+        append_tasks(dest, moved)
+        write_workday(dest_path, dest)
+    source.tasks = kept
+    source.icon = CLOSED_ICON
+    write_workday(workday_path(stream, source_day), source)
+    if moved:
+        return f"closed {source_day.isoformat()} -> {dest_day.isoformat()}"
+    return f"closed {source_day.isoformat()}"
+
+
+def open_days(stream: Path) -> list[tuple[Path, Workday]]:
+    found: list[tuple[Path, Workday]] = []
+    for path in list_workdays(stream):
+        workday = parse_workday(path)
+        if workday.open:
+            found.append((path, workday))
+    return found
+
+
+def merge_destination(stream: Path, working_days: tuple[str, ...], cwd: Path | None) -> date:
+    current = today()
+    path = workday_path(stream, current)
+    if path.is_file() and not parse_workday(path).open:
+        return next_working_day(current, working_days)
+    if path.is_file():
+        return current
+    if is_working_day(current, working_days):
+        return current
+    return next_working_day(current, working_days)
+
+
+def merge_days(context: str, cwd: Path | None = None) -> str:
+    stream = resolve_context(context, cwd)
+    opens = open_days(stream)
+    if len(opens) < 2:
+        return "nothing to merge"
+    working_days = load_working_days(cwd)
+    dest_day = merge_destination(stream, working_days, cwd)
+    dest_path = workday_path(stream, dest_day)
+    slug = opens[0][1].slug
+    dest = None
+    for path, workday in opens:
+        if workday.day == dest_day:
+            dest = workday
+            break
+    if dest is None:
+        if dest_path.is_file():
+            dest = parse_workday(dest_path)
+            if not dest.open:
+                raise TrackerError(f"{dest_path} is already closed")
+        else:
+            dest = new_workday(slug, dest_day)
+    moved_from: list[str] = []
+    for path, workday in opens:
+        if workday.day == dest_day:
+            continue
+        kept: list[Task] = []
+        moved: list[Task] = []
+        for task in workday.tasks:
+            keep, move = split_for_close(task)
+            if keep is not None:
+                kept.append(keep)
+            if move is not None:
+                moved.append(move)
+        append_tasks(dest, moved)
+        workday.tasks = kept
+        workday.icon = CLOSED_ICON
+        write_workday(path, workday)
+        moved_from.append(workday.day.isoformat())
+    write_workday(dest_path, dest)
+    if not moved_from:
+        return "nothing to merge"
+    return f"merged {', '.join(moved_from)} -> {dest_day.isoformat()}"
+
+
+def find_open_days(path_value: str | None = None, cwd: Path | None = None) -> str:
+    root = Path(path_value).expanduser() if path_value else (cwd or Path.cwd())
+    if not root.exists():
+        raise TrackerError(f"path {root} does not exist")
+    streams: dict[Path, list[str]] = {}
+    candidates = [root] if root.is_dir() else []
+    if root.is_dir():
+        candidates.extend(path for path in root.rglob("*") if path.is_dir())
+    for directory in candidates:
+        if directory.name in {".git", "future-activities"}:
+            continue
+        if any(part in {".git", "future-activities"} for part in directory.parts):
+            continue
+        days = []
+        for workday_file in list_workdays(directory):
+            try:
+                workday = parse_workday(workday_file)
+            except TrackerError:
+                continue
+            if workday.open:
+                days.append(workday.day.isoformat())
+        if days:
+            streams[directory.resolve()] = days
+    lines = []
+    for directory in sorted(streams, key=lambda item: str(item)):
+        days = streams[directory]
+        label = directory.name
+        if len(days) > 1:
+            lines.append(f"{label} {' '.join(days)}")
+        else:
+            lines.append(label)
+    return "\n".join(lines)
+
+
+def slugify(text: str) -> str:
+    slug = text.strip().lower()
+    slug = slug.replace("'", "")
+    slug = re.sub(r"[^a-z0-9]+", "-", slug)
+    slug = slug.strip("-")
+    return slug or "activity"
+
+
+def postpone_task(
+    context: str,
+    text: str | None = None,
+    from_day: str | None = None,
+    task_number: int | None = None,
+    why: str | None = None,
+    slug: str | None = None,
+    cwd: Path | None = None,
+) -> str:
+    stream = resolve_context(context, cwd)
+    source_task = None
+    workday = None
+    workday_file = None
+    if from_day or task_number is not None:
+        if not from_day or task_number is None:
+            raise TrackerError("postpone from a checkbox needs --from and --task")
+        day = parse_day(from_day)
+        workday_file = workday_path(stream, day)
+        workday = load_day(stream, day)
+        source_task = task_by_number(workday, task_number)
+        if not text:
+            text = source_task.text
+    if not text:
+        raise TrackerError("pass --text or --from with --task")
+    file_slug = slug or slugify(text)
+    future_dir = stream / "future-activities"
+    future_dir.mkdir(parents=True, exist_ok=True)
+    handoff = future_dir / f"{file_slug}.md"
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    reason = why or "fuori da questo stream. Il lavoro si farà in un nuovo stream."
+    body = [
+        f"# {text}",
+        "",
+        f"- postponed: {stamp}",
+        f"- why: {reason}",
+    ]
+    if source_task is not None:
+        paths = source_task.ins + source_task.outs
+        if paths:
+            body.append("- existing paths: " + ", ".join(f"`{path}`" for path in paths))
+    body.extend(["", "Non riprendere questo file durante il lavoro corrente.", ""])
+    if not handoff.exists():
+        handoff.write_text("\n".join(body), encoding="utf-8")
+    index = stream / "future-activities.md"
+    entry = f"- [ ] {text}. see `future-activities/{file_slug}.md`"
+    if index.is_file():
+        current = index.read_text(encoding="utf-8")
+        if entry not in current:
+            if not current.endswith("\n"):
+                current += "\n"
+            index.write_text(current + entry + "\n", encoding="utf-8")
+    else:
+        index.write_text(FUTURE_INDEX + "\n" + entry + "\n", encoding="utf-8")
+    if workday is not None and source_task is not None and workday_file is not None:
+        remove_task(workday, source_task)
+        write_workday(workday_file, workday)
+    return str(handoff)
+
+
+def add_task(
+    workday_file: str,
+    texts: list[str],
+    groups: list[tuple[list[str], list[str]]],
+    parent: int | None = None,
+) -> str:
+    path = Path(workday_file)
+    if not path.is_file():
+        raise TrackerError(f"missing workday {path}")
+    if not texts:
+        raise TrackerError("pass at least one --text")
+    workday = parse_workday(path)
+    created = []
+    for text, (ins, outs) in zip(texts, groups, strict=True):
+        created.append(Task(status="open", text=text, ins=ins, outs=outs))
+    if parent is None:
+        workday.tasks.extend(created)
+    else:
+        task_by_number(workday, parent).children.extend(created)
+    write_workday(path, workday)
+    return f"added {len(created)} task(s)"
+
+
+def check_task(workday_file: str, task_number: int) -> str:
+    path = Path(workday_file)
+    workday = parse_workday(path)
+    task = task_by_number(workday, task_number)
+    if task.status == "partial":
+        raise TrackerError("cannot check a partial tree marker")
+    task.status = "done"
+    write_workday(path, workday)
+    return f"checked task {task_number}"
+
+
+def add_out(workday_file: str, task_number: int, outs: list[str]) -> str:
+    if not outs:
+        raise TrackerError("pass at least one --out")
+    path = Path(workday_file)
+    workday = parse_workday(path)
+    task = task_by_number(workday, task_number)
+    for item in outs:
+        if item not in task.outs:
+            task.outs.append(item)
+    write_workday(path, workday)
+    return f"updated out: on task {task_number}"
+
+
+def reopen_as_intent(task: Task) -> Task:
+    copy = task.copy()
+    copy.status = "open"
+    copy.children = [reopen_as_intent(child) for child in task.children]
+    return copy
+
+
+def collect_intent(stream: Path) -> list[Task]:
+    collected: list[Task] = []
+    seen: set[tuple[str, ...]] = set()
+    for path in list_workdays(stream):
+        workday = parse_workday(path)
+        for task in workday.tasks:
+            intent = reopen_as_intent(task)
+            key = tuple(intent.render_tree())
+            if key in seen:
+                continue
+            seen.add(key)
+            collected.append(intent)
+    return collected
+
+
+def start_tracker(
+    context: str,
+    day_value: str | None = None,
+    source: str | None = None,
+    texts: list[str] | None = None,
+    groups: list[tuple[list[str], list[str]]] | None = None,
+    cwd: Path | None = None,
+) -> str:
+    root = cwd or Path.cwd()
+    stream = Path(context).expanduser()
+    if not stream.is_absolute():
+        stream = (root / context).resolve()
+    else:
+        stream = stream.resolve()
+    day = parse_day(day_value)
+    path = workday_path(stream, day)
+    if path.exists():
+        raise TrackerError(f"{path} already exists")
+    tasks: list[Task] = []
+    if source:
+        origin = resolve_context(source, cwd)
+        tasks.extend(collect_intent(origin))
+    if texts:
+        groups = groups or [([], []) for _ in texts]
+        for text, (ins, outs) in zip(texts, groups, strict=True):
+            tasks.append(Task(status="open", text=text, ins=ins, outs=outs))
+    if not tasks:
+        raise TrackerError("start-tracker needs --text or --from")
+    stream.mkdir(parents=True, exist_ok=True)
+    write_workday(path, new_workday(stream_slug(stream), day, tasks))
+    return str(path)
+
+
+def write_setup(
+    days: list[str],
+    harness: str | None = None,
+    project: bool = False,
+    cwd: Path | None = None,
+) -> str:
+    path = setup_write_path(harness or detect_harness(), project, cwd)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render_setup(days), encoding="utf-8")
+    return str(path)
