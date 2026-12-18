@@ -6,7 +6,9 @@
 
 **Requisito.** Esiste anche come skill che wrappa il comando.
 
-**Requisito.** Si può invocare senza path.
+**Requisito.** Si può invocare senza path. Senza path, la directory di default è la directory corrente.
+
+**Requisito.** Se uno stream ha più gattini, la skill suggerisce il merge.
 
 ## Skill e script
 
@@ -19,7 +21,7 @@ find-open-days
 find-open-days --path /path/to/streams
 ```
 
-`--path` è l'unica opzione. Se manca, la skill usa la directory corrente, oppure chiede se non è chiaro dove cercare.
+`--path` è l'unica opzione dello script. Se manca, si usa la directory corrente.
 
 ## Cosa elenca
 
@@ -34,6 +36,14 @@ ALTRO-STREAM
 
 Se non c'è nessun gattino, l'output è vuoto e il comando esce con successo.
 
+## Merge
+
+Lo script elenca. Non chiude giornate e non sposta checkbox.
+
+Se trova più gattini nello stesso stream, la skill lo segnala e suggerisce il merge.
+
+Il merge sposta solo le checkbox non finite dai giorni aperti più vecchi verso il giorno scelto. Poi chiude i giorni svuotati di lavoro aperto, con la stellina. Vedi [close-day](close-day.md).
+
 ## Cosa non fa
 
-Non apre `future-activities`. Non chiude giornate. Non fa il merge. Se trova più gattini nello stesso stream, lo segnala. Il merge lo propone la skill `cat-tracker`. Vedi [close-day](close-day.md).
+Non apre `future-activities`. Non esegue da solo il merge. Non chiude una giornata che ha ancora lavoro aperto, salvo dopo il merge confermato.

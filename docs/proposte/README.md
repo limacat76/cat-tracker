@@ -20,9 +20,11 @@ I punti da rivedere insieme stanno in [domande aperte](../domande-aperte.md).
 
 Ogni stream è una directory `<slug-contesto>/`. Dentro stanno le giornate e i file del lavoro. Il setup dei giorni lavorativi è dell'utente, fuori da quello stream.
 
-Un agente che esegue un task legge la riga di quel task e i file che la riga nomina. Scrive gli esiti nei file di output. Sul workday non scrive a mano. Passa da uno script.
+Un agente che esegue un task legge la riga di quel task, le istruzioni in fondo al workday, e i file che la riga nomina. Scrive gli esiti nei file di output. Sul workday non scrive a mano. Passa da uno script.
 
 Skill, comandi e parametri sono in inglese.
+
+Le skill utente sono `setup-cat-tracker`, `find-open-days`, `close-day`, `postpone-task`, `add-task` e `start-tracker`.
 
 Due forme restano scartate:
 
@@ -33,6 +35,6 @@ Due forme restano scartate:
 
 **Requisito.** Un agente che legge il workday non deve inquinarsi con dati inutili, e non deve inquinare il workday.
 
-**Requisito.** Si sposta più lavoro possibile verso lo scripting. La documentazione segnala Python 3 oppure Node.js come prerequisito.
+**Requisito.** Si sposta più lavoro possibile verso lo scripting. La documentazione segnala Python 3 come prerequisito.
 
-**Proposta.** Lo script è l'unico scrittore delle checkbox, della headline, di `future-activities.md` e dei file in `future-activities/`. L'agente può ancora creare o aggiornare i file `out:` del task, perché quelli sono gli esiti del lavoro.
+**Proposta.** Lo script è l'unico scrittore delle checkbox, della headline, delle istruzioni in fondo al workday, di `future-activities.md` e dei file in `future-activities/`. L'agente può ancora creare o aggiornare i file `out:` del task, perché quelli sono gli esiti del lavoro.

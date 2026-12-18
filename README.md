@@ -11,3 +11,5 @@ Leggi in questo ordine.
 Esempi di layout e di file giornata stanno in [docs/esempi](docs/esempi/README.md).
 
 In ogni documento di proposta, **Requisito** è un punto chiesto. **Proposta** è una scelta di design ancora da approvare o cambiare.
+
+Il runtime degli script è Python 3.

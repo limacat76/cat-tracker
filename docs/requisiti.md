@@ -8,6 +8,8 @@ Il sistema è leggero. Serve a tracciare il lavoro in task.
 
 Si usa dentro harness testuali. Un harness testuale è un agente a riga di comando o in chat, come Grok Build, la CLI `grok`, o Claude Code. L'utente invoca una skill. La skill chiama gli script. Gli script leggono e scrivono i file del tracker.
 
+Se l'utente passa direttamente un file di giornata e un task specifico, l'agente legge le istruzioni in fondo a quel file. Da quelle istruzioni ricava che è stato invocato per quell'esecuzione e che deve usare le skill associate.
+
 ## Supporto
 
 Il sistema si basa su directory e file.
@@ -24,7 +26,9 @@ Ogni stream di lavoro ha uno `<slug-contesto>`. Comandi e agenti ricevono quel c
 
 Uno o più file sono i file di giornata (workday).
 
-Ogni file di giornata ha una headline `<slug-contesto> - <data> - <icona>`. La headline basta da sola. Non servono commenti HTML né istruzioni extra sotto la headline.
+Ogni file di giornata ha una headline `<slug-contesto> - <data> - <icona>`. La headline è la prima riga. Non servono commenti HTML sotto la headline.
+
+Dopo la headline vengono le checkbox. In fondo al file stanno le istruzioni per gli agenti, in inglese.
 
 Il gattino marca un giorno aperto. La stellina marca un giorno chiuso.
 
@@ -40,7 +44,7 @@ Ogni task deve essere semplice.
 
 Un agente che legge il workday non deve inquinarsi con dati inutili. Esempi di dati da tenere fuori dalla lettura sono i risultati e lo stato di altre attività.
 
-Un agente non deve inquinare il workday.
+Un agente non deve inquinare il workday. Le istruzioni in fondo sono regole fisse, non esiti e non stato di esecuzione.
 
 ## Input e output
 
@@ -60,7 +64,9 @@ La skill è scritta in inglese. Deve poter essere usata da utenti di altre lingu
 
 Ci sono due livelli. Le skill le chiama l'utente. Gli script automatizzano il lavoro.
 
-Gli agenti scrivono sul tracker tramite script. Python 3 oppure Node.js è un prerequisito, da segnalare nella documentazione.
+Le skill utente sono `setup-cat-tracker`, `find-open-days`, `close-day`, `postpone-task`, `add-task` e `start-tracker`.
+
+Gli agenti scrivono sul tracker tramite script. Il runtime è Python 3. La documentazione lo segnala come prerequisito.
 
 ## Attività future
 
@@ -78,9 +84,13 @@ Il comando sposta solo le checkbox non finite su un'altra giornata. Un esempio d
 
 `close-day` chiude anche se oggi non è un giorno lavorativo.
 
+Uno stream può avere più giorni col gattino. Il merge sposta solo le checkbox non finite e chiude i giorni vecchi con la stellina. `find-open-days` suggerisce quel merge quando trova più gattini.
+
 ## Giorni aperti
 
 Esiste `find-open-days`. Cerca, sotto una directory radice, gli stream che hanno almeno un gattino. Esiste anche come skill che wrappa il comando.
+
+Senza path, cerca nella directory corrente.
 
 ## Giorni lavorativi
 
@@ -102,4 +112,4 @@ Nel copiare quell'attività principale si copiano solo gli step non ancora chius
 
 ## Cosa questo file non decide
 
-Il dettaglio degli script, il runtime scelto dopo le prove, e il path esatto del file di setup per ogni harness stanno in [docs/proposte](proposte/README.md) e in [domande aperte](domande-aperte.md).
+Il dettaglio degli script, i flag di `add-task` e `start-tracker`, e il path esatto del file di setup per ogni harness stanno in [docs/proposte](proposte/README.md) e in [domande aperte](domande-aperte.md).

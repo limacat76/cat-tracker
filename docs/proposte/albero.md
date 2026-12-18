@@ -102,4 +102,4 @@ Un giorno già chiuso non si richiude per spostare di nuovo. `close-day` su un f
 
 ## Lettura da parte di un agente
 
-Su una giornata aperta, l'agente esegue gli step `- [ ]`. Non tratta `- [-]` come lavoro da fare. Su una giornata aperta, `- [-]` non compare. Compare sul giorno chiuso.
+Su una giornata aperta, l'agente esegue gli step `- [ ]`. Legge anche le istruzioni in fondo al workday. Non tratta `- [-]` come lavoro da fare. Su una giornata aperta, `- [-]` non compare. Compare sul giorno chiuso.
