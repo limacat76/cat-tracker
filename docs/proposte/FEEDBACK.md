@@ -1,45 +1,34 @@
-# [text](../requisiti.md)
+# esempi
 
-```> Il sistema è leggero. Serve a tracciare il lavoro in task. Si usa dentro ambienti testuali come Grok Build o Claude Code.```
+Non mi piacciono i file LEGGIMI.md negli esempi.
 
-Non sarebbe meglio definire meglio harness testuali e come viene invocato (skill + script) per indirizzare il lavoro?
+[text](../esempi/JIRA-910623/LEGGIMI.md)
+[text](../esempi/write-chapter/LEGGIMI.md)
 
-```## Punti aggiunti dopo il feedback```
+Meglio metterlo al fondo dei giorni con la data e come testo in inglese. Ricontrolla che gli esempi seguano [text](layout.md).
 
-Per favore come regola non mantenere la storia come `punti aggiunti dopo il feedback` integra direttamente i file e le proposte: il rischio è sempre che agenti futuri vedono più versioni della stessa riga e si confondono. Oppure passa [nome modello censurato] e cancella metà dei file riassumendo male il resto. 
+# [text](../esempi/README.md)
 
-La storia è git, non il testo. Non pensare che FEEDBACK.md sia permanente.
+`La prima riga di ogni workday è la headline. Non c'è altro sotto, oltre alle checkbox.`
 
-# [text](find-open-days.md)
+Direi "Oltre alle checkbox e alle istruzioni per gli agenti." Aggiorna anche [formato-workday](formato-workday.md) con questa regola e l'esempio (in inglese).
 
-Rivediamolo anche come skill che wrappa il comando. Visto che --path è l'unica opzione può anche essere invocato senza path.
+# [text](skill-and-scripts.md)
 
-/find-open-days /path/to/streams
+Rileggendo `cat-tracker` mi sembra un po' troppo vago. Tecnicamente un agente a cui passo direttamente il file `2026-12-18.md` col task specifico dovrebbe ricavare dalle regole al fondo (vedi le istruzioni per agenti sopra) il fatto che sia stato invocato per quell'esecuzione e il dover usare le skill associate.
 
-Cmq elenca tutti gli stream che hanno ALMENO un gattino.
+Le skill utente dovrebbero esssere
 
-Anzi in generale cominciamo a ragionare su due livelli: le skill chiamate dall’utente e gli script per automatizzare il lavoro.
+/setup-cat-tracker
+/find-open-days (che suggerisce il merge per + gattini in aggiunta alla find)
+/close-day
+/postpone-task
 
-# [text](future-activities.md)
+Poi direi
 
-Mi raccomando rendi molto imperativo che se una attività è sotto future-activities.md non ci si ritorna.
+/add-task per aggiungere uno o più task a un tracker
+/start-tracker per creare un tracker alla giornata di oggi con uno o più task di esempio (tipo /start-traker lavoriamo sul task JIRA-123 copia da JIRA-122 le attività di esempio)
 
-Attenzione che "lo stesso stream" è impreciso. Certo, il testo fisicamente viene scritto sotto future-activities in quello stream, ma il destinatario è un task che verrà fatto nel futuro fuori da quello stream, come la dicitura "non in questa storia: ripulire l'argenteria" che metti a fondo di un jira. Quindi: se l'agente dice "l'elefante ha mangiato troppo" e l'utente dice /postpone-task mettere a dieta l'elefante, l'agente scrive le sue impressioni che l'elefante ha mangiato troppo in future-activities/elefante-a-dieta.md . Il lavoro verrà fatto in un nuovo stream che è out of scope rispetto all'attuale, e l'utente potrà usare quella directory con i file per lavorarci sopra. Il grosso problema sono gli agenti che senza istruzioni precise vogliono mettere l'elefante a dieta e continuano a voler mettere a dieta l'elefante e ti salutano con "hey quando mettiamo l'elefante a dieta? CE LO CHIEDE L'EUROPA", che francamente è una rottura di scatole.
+Runtime: 
+Cosa usano matt pocock e pstack?
 
-# [text](input-output.md)
-
-meglio se usiamo in: out: come marker per lo script
-
-`**Proposta.** Se `in` o `out` manca, la riga resta valida. Un task può non avere file.`
-
-Esatto.
-
-`Il parser accetta solo i campi. La forma libera non entra nella validazione.`
-
-Pensiamo qualcosa tipo
-
-`python3 add-task.py file-col-gattino.md --text "La discesa dei cavoli in salita" --in "discesa.md" --out "cavoli.md" "strada.md"` 
-
-Aggiungerà "- [ ] La discesa dei cavoli in saliti in: `discesa.md` out: `cavoli.md` `strada.md`"
-
-Non prendere `add-task.py` o il python3 come definitivi, è illustrativo.

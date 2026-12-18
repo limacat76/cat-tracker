@@ -6,9 +6,15 @@ Una domanda per voce.
 
 1. Per `find-open-days` senza path, la directory di default è la directory corrente?
 
+sì
+
 2. Il merge di più giorni col gattino sposta solo le checkbox non finite, e chiude i giorni vecchi con la stellina?
 
+sì
+
 3. Quale runtime si sceglie dopo le prove, Python 3 o Node.js?
+
+Python, javascript è brutto
 
 ## Già chiuso
 
