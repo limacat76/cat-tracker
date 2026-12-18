@@ -311,7 +311,7 @@ def check_task(workday_file: str, task_number: int) -> str:
         raise TrackerError("cannot check a partial tree marker")
     task.status = "done"
     write_workday(path, workday)
-    return f"checked task {task_number}"
+    return f"checked task {task_number}: {task.text}"
 
 
 def add_out(workday_file: str, task_number: int, outs: list[str]) -> str:

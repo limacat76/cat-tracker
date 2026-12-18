@@ -19,7 +19,7 @@ Design notes stay in [dev-request](dev-request/README.md).
 
 ## Scripts
 
-Run them from the plugin root, or pass the full path.
+Stay in the working directory. Call each script by path. Do not change into a skill directory.
 
 ```text
 python3 scripts/start-tracker --context JIRA-910623 --day 2026-12-18 --text "review bozza.md" --out bozza.md

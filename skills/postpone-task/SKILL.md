@@ -7,11 +7,13 @@ description: Moves work out of the current Cat-Tracker stream into future-activi
 
 Write a future activity. Do not resume it later unless the user asks.
 
+Stay in the working directory. Call the script by its path under this skill directory. Do not `cd` into the skill directory.
+
 ## Steps
 
 1. Resolve `--context`.
-2. If the user named an existing checkbox, run `python3 ../../scripts/postpone-task --context <stream> --from YYYY-MM-DD --task <n>` from this skill directory.
-3. If there is no checkbox, run `python3 ../../scripts/postpone-task --context <stream> --text "<short text>"` from this skill directory.
+2. If the user named an existing checkbox, re-read the numbered checkbox list, then run `python3 <this skill directory>/../../scripts/postpone-task --context <stream> --from YYYY-MM-DD --task <n>`.
+3. If there is no checkbox, run `python3 <this skill directory>/../../scripts/postpone-task --context <stream> --text "<short text>"`.
 4. Add `--why "<reason>"` when the reason is known.
 5. Do not open `future-activities.md` or `future-activities/` after the script returns, except to confirm the path it printed.
 

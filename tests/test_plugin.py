@@ -235,6 +235,127 @@ class PluginTests(unittest.TestCase):
         self.assertNotEqual(closed.returncode, 0)
         self.assertIn("not a working day", closed.stderr)
 
+    def test_project_override_changes_friday_destination(self) -> None:
+        project = self.tmp / "project"
+        project.mkdir()
+        setup = run_script(
+            "setup-cat-tracker",
+            "--saturday",
+            "--sunday",
+            "--project",
+            "--harness",
+            "claude",
+            cwd=project,
+            env=self.env,
+        )
+        self.assertEqual(setup.returncode, 0, setup.stderr)
+        override = project / ".claude" / "cat-tracker-setup.md"
+        self.assertTrue(override.is_file())
+        self.assertFalse((ROOT / ".claude" / "cat-tracker-setup.md").exists())
+        stream = project / "demo"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            "demo",
+            "--day",
+            "2026-12-18",
+            "--text",
+            "friday work",
+            cwd=project,
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        self.assertTrue((stream / "2026-12-18.md").is_file())
+        closed = run_script(
+            "close-day",
+            "--context",
+            "demo",
+            "--day",
+            "2026-12-18",
+            cwd=project,
+            env=self.env,
+        )
+        self.assertEqual(closed.returncode, 0, closed.stderr)
+        self.assertIn("2026-12-19", closed.stdout)
+        self.assertTrue((stream / "2026-12-19.md").is_file())
+        self.assertFalse((stream / "2026-12-21.md").exists())
+
+    def test_check_task_prints_number_and_text(self) -> None:
+        stream = self.copy_example("JIRA-910623")
+        workday = stream / "2026-12-18.md"
+        checked = run_script(
+            "check-task",
+            "--workday",
+            str(workday),
+            "--task",
+            "1",
+            env=self.env,
+        )
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        self.assertIn("checked task 1:", checked.stdout)
+        self.assertIn("calcolare la radice quadrata", checked.stdout)
+
+    def test_add_task_parent_shifts_numbers_and_check_task_prints_text(self) -> None:
+        stream = self.tmp / "shift"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "parent work",
+            "--text",
+            "later work",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        workday = stream / "2026-12-18.md"
+        added = run_script(
+            "add-task",
+            "--workday",
+            str(workday),
+            "--parent",
+            "1",
+            "--text",
+            "build first",
+            env=self.env,
+        )
+        self.assertEqual(added.returncode, 0, added.stderr)
+        checked = run_script(
+            "check-task",
+            "--workday",
+            str(workday),
+            "--task",
+            "3",
+            env=self.env,
+        )
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        self.assertIn("checked task 3: later work", checked.stdout)
+        text = workday.read_text(encoding="utf-8")
+        self.assertIn("- [x] later work", text)
+        self.assertIn("- [ ] build first", text)
+
+    def test_skills_call_scripts_by_path_and_stay_in_working_directory(self) -> None:
+        for skill in (
+            "setup-cat-tracker",
+            "start-tracker",
+            "add-task",
+            "postpone-task",
+            "find-open-days",
+            "close-day",
+        ):
+            text = (ROOT / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+            self.assertNotIn("from this skill directory", text)
+            self.assertIn("Stay in the working directory", text)
+            self.assertIn("<this skill directory>/../../scripts/", text)
+        add_task = (ROOT / "skills" / "add-task" / "SKILL.md").read_text(encoding="utf-8")
+        postpone = (ROOT / "skills" / "postpone-task" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("re-read the numbered checkbox list", add_task)
+        self.assertIn("re-read the numbered checkbox list", postpone)
+
 
 if __name__ == "__main__":
     unittest.main()
