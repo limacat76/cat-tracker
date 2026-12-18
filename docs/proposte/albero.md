@@ -4,87 +4,105 @@
 
 **Requisito.** Le checkbox possono essere ad albero.
 
+**Requisito.** Gli alberi possono essere più profondi di un livello già nella prima versione.
+
 **Requisito.** Se un'attività ha sottoattività, nel giorno che si chiude l'attività principale resta, con un trattino al posto della X.
 
 **Requisito.** Nel copiare quell'attività principale si copiano solo gli step non ancora chiusi.
 
-**Requisito.** close-day sposta solo le checkbox non finite.
+**Requisito.** `close-day` sposta solo le checkbox non finite.
+
+**Feedback accettato.** `- [-]` è il trattino.
+
+**Feedback accettato.** In [FEEDBACK.md](FEEDBACK.md) l'albero della prima proposta andava bene. Le risposte successive hanno confermato le regole di chiusura e hanno chiesto alberi più profondi.
 
 ## Forma dell'albero
 
-**Proposta.** L'attività principale è una checkbox di primo livello. Le sottoattività sono checkbox figlie, indentate.
+**Proposta.** Ogni livello si indenta con due spazi.
 
 ```markdown
-- [ ] scrivere il capitolo. out `file/capitolo.md`
-  - [x] raccogliere le fonti. out `file/fonti.md`
-  - [ ] stendere la bozza. in `file/fonti.md`. out `file/capitolo.md`
+- [ ] scrivere il capitolo. out `capitolo.md`
+  - [x] raccogliere le fonti. out `fonti.md`
+    - [x] cercare gli articoli. out `articoli.md`
+  - [ ] stendere la bozza. in `fonti.md`. out `capitolo.md`
 ```
+
+## Regola ricorsiva
+
+**Proposta.** Le regole confermate sul primo livello valgono a ogni nodo che ha figli.
+
+Per ogni nodo con figli, `close-day` guarda i discendenti.
+
+- Tutti gli step discendenti sono chiusi. Il nodo resta sul giorno chiuso. Se era `- [ ]`, diventa `- [x]`. Non si copia.
+- Nessuno step discendente è chiuso. L'intero sottoalbero si sposta. Sul giorno chiuso quel nodo non resta.
+- Alcuni discendenti sono chiusi e alcuni no. Sul giorno chiuso il nodo resta con `- [-]`. Sotto restano solo i discendenti chiusi, e i nodi intermedi necessari a tenerli. Sulla destinazione si copia il nodo come `- [ ]` con i soli step non chiusi, e i nodi intermedi necessari a tenerli.
+
+**Feedback accettato.** Se tutti i figli sono chiusi e la principale è ancora `- [ ]`, `close-day` può marcare la principale `- [x]`.
+
+**Feedback accettato.** Se nessuno step è chiuso, si sposta tutta l'alberatura.
+
+**Feedback accettato.** Sul giorno chiuso gli step non finiti spariscono da sotto la principale, perché vengono spostati.
 
 ## Quando l'albero è tutto chiuso
 
-Se ogni step figlio è `- [x]`, **Proposta.** close-day tratta l'attività principale come finita. Se la principale è ancora `- [ ]`, il comando la considera chiusa perché tutti gli step sono chiusi, la lascia sul giorno con `- [x]`, e non copia nulla. Se preferisci che solo tu barri la principale, è una [domanda aperta](../domande-aperte.md).
-
-Esempio, tutto chiuso, resta sul giorno:
-
 ```markdown
-- [x] scrivere il capitolo. out `file/capitolo.md`
-  - [x] raccogliere le fonti. out `file/fonti.md`
-  - [x] stendere la bozza. in `file/fonti.md`. out `file/capitolo.md`
+- [x] scrivere il capitolo. out `capitolo.md`
+  - [x] raccogliere le fonti. out `fonti.md`
+    - [x] cercare gli articoli. out `articoli.md`
+  - [x] stendere la bozza. in `fonti.md`. out `capitolo.md`
 ```
+
+Niente va in destinazione.
 
 ## Quando restano step aperti
 
-Giorno che si chiude, prima di close-day:
+Giorno che si chiude, prima di `close-day`:
 
 ```markdown
-- [ ] scrivere il capitolo. out `file/capitolo.md`
-  - [x] raccogliere le fonti. out `file/fonti.md`
-  - [ ] stendere la bozza. in `file/fonti.md`. out `file/capitolo.md`
-  - [x] rileggere `file/capitolo.md`
+- [ ] scrivere il capitolo. out `capitolo.md`
+  - [x] raccogliere le fonti. out `fonti.md`
+    - [x] cercare gli articoli. out `articoli.md`
+  - [ ] stendere la bozza. in `fonti.md`. out `capitolo.md`
+  - [x] rileggere `capitolo.md`
 ```
 
-**Requisito.** Sul giorno che si chiude, l'attività principale resta con un trattino al posto della X.
-
-**Proposta.** Quella riga diventa `- [-]`. Gli step già chiusi restano sotto di essa, con `- [x]`. Gli step non chiusi lasciano il giorno, perché close-day sposta solo le checkbox non finite.
-
-Dopo close-day, giorno chiuso:
+Dopo `close-day`, giorno chiuso:
 
 ```markdown
-- [-] scrivere il capitolo. out `file/capitolo.md`
-  - [x] raccogliere le fonti. out `file/fonti.md`
-  - [x] rileggere `file/capitolo.md`
+- [-] scrivere il capitolo. out `capitolo.md`
+  - [x] raccogliere le fonti. out `fonti.md`
+    - [x] cercare gli articoli. out `articoli.md`
+  - [x] rileggere `capitolo.md`
 ```
-
-**Requisito.** Nel copiare l'attività principale si copiano solo gli step non ancora chiusi.
 
 Giorno di destinazione:
 
 ```markdown
-- [ ] scrivere il capitolo. out `file/capitolo.md`
-  - [ ] stendere la bozza. in `file/fonti.md`. out `file/capitolo.md`
+- [ ] scrivere il capitolo. out `capitolo.md`
+  - [ ] stendere la bozza. in `fonti.md`. out `capitolo.md`
 ```
 
-Sulla destinazione l'attività principale torna `- [ ]`, perché il lavoro continua. Gli step copiati restano `- [ ]`.
-
-## Attività principale senza figli aperti e figli tutti spostati
-
-Se nessuno step è chiuso, sul giorno che si chiude resterebbe una principale senza figli. **Proposta.** In quel caso l'intero albero si sposta, come una checkbox semplice non finita. Sul giorno chiuso non resta il trattino, perché non c'è nessuno step chiuso da conservare sotto la principale. Se vuoi il trattino anche in questo caso, è una [domanda aperta](../domande-aperte.md).
+## Nessuno step chiuso
 
 Prima:
 
 ```markdown
-- [ ] scrivere il capitolo. out `file/capitolo.md`
-  - [ ] raccogliere le fonti. out `file/fonti.md`
-  - [ ] stendere la bozza. in `file/fonti.md`. out `file/capitolo.md`
+- [ ] scrivere il capitolo. out `capitolo.md`
+  - [ ] raccogliere le fonti. out `fonti.md`
+  - [ ] stendere la bozza. in `fonti.md`. out `capitolo.md`
 ```
 
 Dopo la chiusura, l'albero non resta sul giorno chiuso.
 
 Sulla destinazione compare l'albero intero, ancora aperto.
 
+## Nodo intermedio misto
+
+Se un figlio ha a sua volta figli misti, quel figlio prende `- [-]` sul giorno chiuso, e sulla destinazione torna `- [ ]` con i soli nipoti aperti. La regola è la stessa della principale.
+
 ## Step già `- [-]`
 
-Un giorno già chiuso non si richiude per spostare di nuovo. close-day su un file che contiene `- [-]` e nessuno step `- [ ]` non sposta altro da quell'albero.
+Un giorno già chiuso non si richiude per spostare di nuovo. `close-day` su un file che contiene `- [-]` e nessuno step `- [ ]` non sposta altro da quell'albero.
 
 ## Lettura da parte di un agente
 

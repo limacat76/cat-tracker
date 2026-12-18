@@ -1,3 +1,0 @@
-- [-] scrivere il capitolo. out `file/capitolo.md`
-  - [x] raccogliere le fonti. out `file/fonti.md`
-  - [x] rileggere `file/capitolo.md`

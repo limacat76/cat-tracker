@@ -64,6 +64,28 @@ Se un'attività ha sottoattività, nel giorno che si chiude l'attività principa
 
 Nel copiare quell'attività principale si copiano solo gli step non ancora chiusi.
 
+## Punti aggiunti dopo il feedback
+
+Questi punti arrivano dal feedback e dalle risposte alle domande aperte. Restano requisiti. Il come sta nelle proposte.
+
+La skill è scritta in inglese. Deve poter essere usata da utenti di altre lingue.
+
+Ogni stream di lavoro ha uno `<slug-contesto>`. Comandi e agenti ricevono quel contesto come parametro.
+
+Il lavoro che non entra nello stream corrente va in `future-activities.md` e in `<slug-contesto>/future-activities/`. Nel lavoro corrente l'agente non torna su `future-activities`.
+
+Esiste un comando `postpone-task` che scrive il contesto di un'attività futura.
+
+Gli agenti scrivono sul tracker tramite script. Python 3 oppure Node.js è un prerequisito, da segnalare nella documentazione.
+
+Ogni workday ha una riga di stato `<slug-contesto> - <data> - <icona>`. Il gattino marca un giorno aperto. Esiste anche una stellina.
+
+Esiste un comando che cerca, sotto una directory radice, le sottodirectory che hanno il gattino.
+
+Gli alberi di sottoattività possono essere più profondi di un livello già nella prima versione.
+
+`close-day` chiude la giornata anche se oggi non è un giorno lavorativo.
+
 ## Cosa questo file non decide
 
-Il formato preciso dei file, i nomi delle directory, il nome del comando, la regola che sceglie la giornata di destinazione, e il testo esatto del trattino sono proposte. Stanno in [docs/proposte](proposte/README.md). I punti ancora aperti stanno in [domande aperte](domande-aperte.md).
+Il formato preciso dei file, i nomi delle directory oltre a quelli chiesti, i nomi inglesi dei comandi e dei parametri, il significato della stellina, e se lo script è Python 3 o Node.js sono proposte o domande aperte. Stanno in [docs/proposte](proposte/README.md) e in [domande aperte](domande-aperte.md).

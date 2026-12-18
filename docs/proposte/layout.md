@@ -10,56 +10,65 @@
 
 **Requisito.** Uno o più file sono i file di workday.
 
-## Due forme confrontate
+**Requisito.** Ogni stream ha uno `<slug-contesto>`. Il contesto si passa come parametro.
 
-Forma A. Una directory tracker con `setup.md`, una directory `giornate`, e una directory per i file di input e output.
+## Directory dello stream
 
-Forma B. I file di giornata sparsi dove capita, più un file indice che elenca i path.
+**Feedback accettato.** Il nome della directory di lavoro è `<slug-contesto>/`. Non si usa più `<radice-tracker>/`.
 
-Questa proposta sceglie la forma A. Un agente trova setup, giornate e file con path fissi. La forma B serve se le giornate devono stare in più alberi, ed è una [domanda aperta](../domande-aperte.md).
+**Feedback accettato.** Le giornate stanno direttamente in `<slug-contesto>/`. Non c'è `giornate/`. Non c'è `file/`. L'agente vede subito giornate e file dello stream.
 
-## Radice del tracker
+**Feedback accettato.** Non si risolve la radice con `CAT_TRACKER`. Non si cerca `setup.md` risalendo le directory. Quelle strade contrastano con tante directory piccole ed effimere.
 
-**Proposta.** La radice è una directory qualsiasi. Il path sta fuori dal repo di codice se lo vuoi. Il tracker non richiede git.
+**Feedback accettato.** Un tracker per stream. L'utente può avere più stream, oppure uno solo enorme. Lo stream unico enorme è sconsigliato.
 
-Come un agente trova la radice, senza un path cablato nel codice:
+## Come si indica il contesto
 
-1. Se esiste la variabile d'ambiente `CAT_TRACKER`, quella è la radice.
-2. Altrimenti, se la directory corrente o un suo antenato contiene `setup.md` e `giornate/`, quella è la radice.
-3. Altrimenti l'agente o il comando si ferma e chiede il path.
+**Feedback accettato.** Comandi e agenti ricevono `<slug-contesto>` come parametro. Esempio, il path della directory dello stream, oppure lo slug se il comando ha già una radice di ricerca.
 
-Il repo di codice può restare ignaro del tracker. Nessun file del tracker deve stare nel repo di codice.
+**Proposta.** Il parametro si chiama `--context`. Accetta il path della directory `<slug-contesto>/`.
+
+**Proposta.** Hai chiesto se il file di giornata può portare istruzioni minime, così un riferimento a `2026-12-18.md` basta all'agente. Nel feedback è una possibilità, non una regola chiusa.
+
+**Proposta.** Sotto la riga di stato, il file di giornata ha un commento HTML di una riga:
+
+```markdown
+<!-- cat-tracker workday. skill: cat-tracker. context: JIRA-910623 -->
+```
+
+L'agente che apre il file ricava skill e contesto da quella riga e dalla riga di stato. Il commento non è un task e non contiene risultati.
 
 ## Albero proposto
 
 ```text
-<radice-tracker>/
-  setup.md
-  giornate/
-    2026-12-18.md
-    2026-12-21.md
-  file/
-    formula_che_ci_hanno_insegnato_gli_alieni.md
-    risultato.md
-    difficolta_ad_applicare_la_formula_aliena.md
+JIRA-910623/
+  2026-12-18.md
+  2026-12-21.md
+  formula_che_ci_hanno_insegnato_gli_alieni.md
+  risultato.md
+  difficolta_ad_applicare_la_formula_aliena.md
+  future-activities.md
+  future-activities/
+    rivedere-il-setup.md
 ```
 
 | Path | Ruolo |
 | --- | --- |
-| `setup.md` | Giorni lavorativi. Se manca, vale lunedì-venerdì. |
-| `giornate/AAAA-MM-GG.md` | Un file di workday per data. |
-| `file/` | Posto di default per input e output nominati nelle checkbox. |
+| `<slug-contesto>/AAAA-MM-GG.md` | Un file di workday per data. |
+| file nella stessa directory | Input e output nominati dalle checkbox. |
+| `future-activities.md` | Indice del lavoro fuori dallo stream corrente. |
+| `future-activities/` | Un file di contesto per ogni attività rinviata. |
 
-**Proposta.** I file di workday sono esattamente i file `giornate/AAAA-MM-GG.md`. Il nome del file è la data della giornata. close-day usa quel nome per trovare il giorno da chiudere e il giorno di destinazione.
+**Feedback accettato.** Il setup dei giorni non sta in questa directory. Vedi [setup dei giorni](setup-giorni.md).
 
-**Proposta.** I path nelle checkbox sono relativi alla radice del tracker. Un path assoluto è ammesso se il file sta altrove.
+**Proposta.** I path nelle checkbox sono relativi a `<slug-contesto>/`. Un path assoluto è ammesso se il file sta altrove.
 
-La directory `file/` è una convenzione. Una checkbox può puntare a un path relativo qualsiasi sotto la radice, o a un path assoluto.
+**Proposta.** Il nome del file di giornata è la data `AAAA-MM-GG.md`. `close-day` usa quel nome per trovare il giorno da chiudere e il giorno di destinazione.
 
-## Cosa non entra nel tracker
+## Cosa non entra nella giornata
 
-Log di sessione, risultati di un task, e stato di altre giornate non stanno nel file di workday. I risultati stanno nei file di output. Le giornate chiuse restano su disco come archivio, e l'agente che lavora oggi non le legge.
+Log di sessione, risultati di un task, e stato di altri stream non stanno nel file di workday. I risultati stanno nei file di output. Le giornate chiuse restano su disco. L'agente che lavora oggi non le legge, salvo che un task le nomini.
 
-## Più tracker
+## Più stream
 
-**Proposta.** Ogni radice è un tracker indipendente. Un utente può avere un tracker per progetto di codice, o un tracker unico. close-day agisce su una sola radice.
+**Feedback accettato.** Ogni `<slug-contesto>/` è indipendente. `close-day` agisce su un solo contesto. [find-open-days](find-open-days.md) può guardare più directory sotto una radice.

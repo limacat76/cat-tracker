@@ -1,106 +1,35 @@
 # Domande aperte
 
-Queste domande bloccano l'implementazione se restano aperte. Per ciascuna c'è la proposta già scritta nei documenti di design. Serve la tua scelta.
+Le risposte della revisione precedente sono già entrate nei requisiti e nelle proposte. Restano questi punti. Una domanda per voce.
 
-## Path e nomi
+## Ancora da scegliere
 
-1. Confermi `setup.md`, `giornate/AAAA-MM-GG.md` e `file/` come layout? Oppure preferisci altri nomi, o giornate sparse con un indice?
+1. La stellina nella riga di stato marca il giorno chiuso?
 
-Ricontrolla FEDDBACK.md
+2. Il setup utente sta in quale path? Serve anche un override di progetto, come in pstack?
 
-2. Un tracker per progetto di codice, o un tracker unico per tutto il lavoro?
+3. Gli script sono in Python 3 o in Node.js?
 
-Un tracker per stream. L'utente poi ha la facoltà di avere diversi tracker per diverse attività oppure un tracker solo enorme (sconsigliato).
+4. Il parser accetta solo le righe con campi `in` e `out`?
 
-3. Come deve un agente trovare la radice se non c'è `CAT_TRACKER`? La proposta cerca `setup.md` e `giornate/` dalla directory corrente in su.
+5. Se un task non ha `out`, quale nome di file usa l'agente per i risultati prima di aggiornare la riga?
 
-Ricontrolla FEDDBACK.md
+6. `--context` accetta solo il path della directory, o anche il solo slug?
 
-## Formato del workday
+7. Il commento minimo sotto la riga di stato va bene, oppure la riga di stato basta da sola?
 
-4. Il file di giornata deve contenere solo checkbox, senza titolo e senza data in testa? La data nel nome del file basta?
+8. Uno stream può avere più giornate col gattino insieme?
 
-Ricontrolla FEDDBACK.md
+9. Come si riprende un'attività da `future-activities` quando l'utente lo chiede?
 
-5. Confermi `- [-]` come trattino al posto della X?
+10. `postpone-task` come seleziona la checkbox da rinviare?
 
-Confermo [-]
+11. I nomi `cat-tracker`, `setup-cat-tracker`, `find-open-days`, `--context`, `--day` e `--to` vanno bene?
 
-6. Serve un solo livello di sottoattività, o alberi più profondi già nella prima versione?
+## Già chiuso, per memoria
 
-Mettiamo già alberi più profondi.
-
-## Input e output
-
-7. Il parser deve accettare solo la forma con `in` e `out`, o anche la riga libera del tuo esempio?
-
-Ricontrolla FEEDBACK.md
-
-8. Se un task non nomina un file `out`, l'agente può chiudere la checkbox senza scrivere un esito da nessuna parte?
-
-Suggerisci all'agente di mettere i risultati e di modificare l'attività con out
-
-9. I path relativi partono dalla radice del tracker, o dalla directory del file di giornata?
-
-Ricontrolla FEEDBACK.md
-
-## close-day
-
-10 a. Senza argomenti, close-day chiude oggi?
-
-Sì. 
-Per favore, una domanda per riga.
-
-10 b. Se oggi non è lavorativo, si ferma?
-
-Perché dovrebbe fermarsi?
-
-11. La destinazione di default è sempre la prossima giornata lavorativa? `--verso` serve, o la destinazione deve restare solo quella?
-
-Mi piace l'override, però proponi la keyword in inglese.
-
-12. Le checkbox non finite sul giorno chiuso spariscono da quel file, come nello spostamento proposto? Oppure restano visibili anche lì?
-
-Spariscono dal file originale.
-
-13. Se la giornata di destinazione ha già delle checkbox, le nuove vanno in coda?
-
-In teoria non dovrebbe accadere ma come default è carino.
-
-## Albero in chiusura
-
-14. Se tutti gli step figli sono chiusi e la principale è ancora `- [ ]`, close-day può marcare la principale `- [x]`?
-
-Sì.
-
-15. Se nessuno step è chiuso, l'intero albero si sposta e sul giorno chiuso non resta il trattino? Oppure il trattino resta anche allora?
-
-Se nessuno step è chiuso è una buona cosa spostare tutta l'alberatura, sì, buona idea.
-
-16. Sul giorno chiuso, gli step non finiti spariscono da sotto la principale, come proposto, perché vengono spostati?
-
-Esatto.
-
-## Setup e calendario
-
-17. I nomi dei giorni in `setup.md` vanno bene in italiano, senza festività e senza fuso scritto nel file?
-
-No, in inglese, e forse è meglio rivedere la regola.
-
-18. Il sabato e la domenica si accendono solo aggiungendoli al setup, come proposto?
-
-Esatto.
-
-## Uso dentro Grok Build e Claude Code
-
-19. Nella prima versione basta il comando `close-day`, o serve anche una skill che dica all'agente come leggere una giornata e come eseguire un task senza inquinare il file?
-
-Fai una ricerca su pstack e su mattpopcock-skills
-
-20. L'agente, finito un task, barra la checkbox da solo? La proposta dice di sì, e di non scrivere altro sul workday.
-
-Sì.
+Un tracker per stream. `- [-]` confermato. Alberi profondi già ora. `close-day` chiude oggi e non si ferma se oggi non è lavorativo. Override della destinazione sì. Le non finite spariscono dal file originale. Accodare in destinazione va bene. `close-day` può marcare `- [x]` la principale se tutti i figli sono chiusi. Se nessuno step è chiuso si sposta tutto l'albero. Weekend solo se è nel setup. Giorni del setup in inglese. L'agente barra la checkbox, tramite script. Skill sì, in inglese.
 
 ## Fuori da questa revisione
 
-Non si implementa codice finché queste domande non hanno una risposta, o finché non confermi le proposte così come stanno.
+Non si implementa codice finché le domande ancora aperte non hanno una risposta, o finché non confermi le proposte residue così come stanno.

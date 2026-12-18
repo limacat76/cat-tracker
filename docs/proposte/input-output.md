@@ -12,6 +12,8 @@
 
 **Requisito.** Un agente non deve inquinare il workday. Gli esiti non stanno nella descrizione del task.
 
+**Requisito.** La skill è scritta in inglese.
+
 ## Significato dell'esempio
 
 L'esempio chiede tre cose sulla stessa riga.
@@ -20,24 +22,11 @@ L'esempio chiede tre cose sulla stessa riga.
 - Output dei risultati. `risultato.md`
 - Output delle osservazioni. `difficolta_ad_applicare_la_formula_aliena.md`
 
-La prosa (`usando`, `mettere i risultati in`, `e le osservazioni in`) dice il ruolo di ciascun file. Un umano la legge. Un agente, sulla stessa riga, vede tre path tra backtick e deve ancora capire chi è input e chi è output.
-
-## Due forme confrontate
-
-Forma libera. Si tiene l'esempio così com'è. I path restano tra backtick. Il ruolo si ricava dalle parole italiane intorno.
-
-Forma con campi. Si tengono descrizione minima e path, e si marcano i ruoli con `in` e `out`.
-
-| | Forma libera | Forma con campi |
-| --- | --- | --- |
-| Vicinanza al tuo esempio | Identica | Stesso contenuto, parole di ruolo fisse |
-| Lettura da parte di un agente | Deve interpretare la prosa | I ruoli sono espliciti |
-| Rischio | Un path può essere scambiato di ruolo | La riga è un po' più secca |
-| Inquinamento del workday | Basso, se la prosa resta corta | Basso |
-
-Questa proposta sceglie la forma con campi per i file che il comando e l'agente devono interpretare. La forma libera resta accettabile per un umano che scrive a mano, ed è una [domanda aperta](../domande-aperte.md) se il parser deve accettarla.
+La prosa italiana dice il ruolo di ciascun file. Un agente vede tre path tra backtick e deve ancora capire chi è input e chi è output.
 
 ## Forma con campi
+
+**Feedback accettato.** La forma con campi è quella da usare. Permette di validare i campi per inserimento, aggiornamento e spostamento.
 
 Riscrittura dell'esempio:
 
@@ -45,21 +34,25 @@ Riscrittura dell'esempio:
 - [ ] calcolare la radice quadrata di -2. in `formula_che_ci_hanno_insegnato_gli_alieni.md`. out `risultato.md` `difficolta_ad_applicare_la_formula_aliena.md`
 ```
 
-Stesso task, stessi tre file, ruoli distinti.
+Stesso task, stessi tre file, ruoli distinti. La descrizione del task può restare in italiano o in un'altra lingua. I campi restano `in` e `out`.
 
 Altri casi:
 
 ```markdown
-- [ ] rileggere `file/note.md`
-- [ ] produrre l'elenco. out `file/elenco.md`
-- [ ] unire `file/a.md` e `file/b.md`. out `file/unione.md`
+- [ ] rileggere `note.md`
+- [ ] produrre l'elenco. out `elenco.md`
+- [ ] unire `a.md` e `b.md`. out `unione.md`
 ```
 
-Se `in` o `out` manca, la riga resta valida. Un task può non avere file.
+**Proposta.** Se `in` o `out` manca, la riga resta valida. Un task può non avere file.
+
+**Proposta.** Il parser accetta solo i campi. La forma libera non entra nella validazione.
 
 ## Path
 
-**Proposta.** Un path tra backtick è relativo alla radice del tracker, salvo che sia assoluto.
+**Feedback accettato.** Giornate e file stanno insieme in `<slug-contesto>/`.
+
+**Proposta.** Un path tra backtick è relativo a `<slug-contesto>/`, salvo che sia assoluto.
 
 **Proposta.** I file di output possono non esistere ancora. L'agente li crea. I file di input devono esistere quando l'agente esegue il task. Se un input manca, l'agente lascia la checkbox aperta e scrive il problema nel file di output delle osservazioni, se la riga ne nomina uno. Non scrive l'errore sul workday.
 
@@ -67,6 +60,12 @@ Se `in` o `out` manca, la riga resta valida. Un task può non avere file.
 
 **Requisito.** Il workday resta minimo.
 
-**Proposta.** Risultati e osservazioni stanno solo nei file `out`. Il workday registra al massimo che il task è chiuso, con `- [x]`.
+**Proposta.** Risultati e osservazioni stanno solo nei file `out`.
 
-Se un task non nomina un file `out`, l'agente esegue il task e barra la checkbox. Non inventa un file di log sul workday. Se serve un posto per l'esito, la riga deve nominare un `out`. Questa regola è da confermare in [domande aperte](../domande-aperte.md).
+**Feedback accettato.** Se un task non nomina un file `out`, si suggerisce all'agente di mettere i risultati e di modificare l'attività aggiungendo `out`.
+
+**Proposta.** L'agente scrive i risultati in un file, poi chiama lo script che aggiorna la riga aggiungendo `out` con quel path, poi chiude la checkbox. Non inventa un file di log sul workday. Il nome di default del file, se l'agente deve sceglierlo, resta una [domanda aperta](../domande-aperte.md).
+
+## Attività future
+
+Il lavoro che non entra nello stream corrente va in [future-activities](future-activities.md). Non si mescola con gli `in` e gli `out` della giornata corrente.
