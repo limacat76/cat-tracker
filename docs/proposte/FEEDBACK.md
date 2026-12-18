@@ -1,52 +1,45 @@
-# [README.md](README.md)
+# [text](../requisiti.md)
 
-`Vincolo di non inquinamento`: ci sono feature che si possono usare per impedire agli agenti di inquinare? Magari possiamo fare in modo che debbano scrivere tramite python 3 o node.js? Cerchiamo di fare l'offload più possibile verso lo scripting e segnalarlo come presequisito nella documentazione.
+```> Il sistema è leggero. Serve a tracciare il lavoro in task. Si usa dentro ambienti testuali come Grok Build o Claude Code.```
 
-# [layout.md](layout.md)
+Non sarebbe meglio definire meglio harness testuali e come viene invocato (skill + script) per indirizzare il lavoro?
 
-`Radice del tracker` Non sono d'accordo sulla proposta di risoluzione della radice del tracker. La variabile d'ambiente va contro l'idea di tante piccole directory effimere e lo stesso fa su `setup.md`. Più che altro il setup.md dovrebbe essere dell'utente come credo faccia pstack di lauren tan.
+```## Punti aggiunti dopo il feedback```
 
-Per quanto riguarda la risoluzione del tracker potrebbe essere fatto in modo che il file abbia delle istruzioni minime per aprire il formato e le skill corrette, così se referenzio 2026-12-18.md l'agente riesce a ricavare cosa usare?
+Per favore come regola non mantenere la storia come `punti aggiunti dopo il feedback` integra direttamente i file e le proposte: il rischio è sempre che agenti futuri vedono più versioni della stessa riga e si confondono. Oppure passa [nome modello censurato] e cancella metà dei file riassumendo male il resto. 
 
-In ogni caso principalmente preferirei che il contesto della directory (quello che chiamo `<slug-contesto>` con le giornate e i file sia indicato direttamente come parametro.
+La storia è git, non il testo. Non pensare che FEEDBACK.md sia permanente.
 
-`Albero proposto`
+# [text](find-open-days.md)
 
-Il tuo design non è male, ma non sarebbe meglio usare come termine `<slug-contesto>/`? Inoltre vorrei che le giornate fossero direttamente in `<slug-contesto>/` in modo da far vedere subito agli agenti il contesto intero (poi ogni task indicherà uno o più file utili come suggerimento).
+Rivediamolo anche come skill che wrappa il comando. Visto che --path è l'unica opzione può anche essere invocato senza path.
 
-[formato-workday](formato-workday.md)
+/find-open-days /path/to/streams
 
-Aggiungerei al workday una riga di stato che riporta `<slug-contesto> - <data> - <icona>`.
+Cmq elenca tutti gli stream che hanno ALMENO un gattino.
 
-Possono esserci due icone (emoji), una con un gattino (giorno aperto) e una con una stellina.
+Anzi in generale cominciamo a ragionare su due livelli: le skill chiamate dall’utente e gli script per automatizzare il lavoro.
 
-`JIRA-910623 - 2026-12-18 - 😺` 
-`JIRA-910623 - 2026-12-18 - ⭐️` 
+# [text](future-activities.md)
 
-Magari pensa anche a un comando che faccia una ricerca sotto una directory radice delle sottodirectory che hanno il gattino, così da permettere all'utente di sapere cosa ha ancora lasciato aperto.
+Mi raccomando rendi molto imperativo che se una attività è sotto future-activities.md non ci si ritorna.
 
-# [input-output](input-output.md)
+Attenzione che "lo stesso stream" è impreciso. Certo, il testo fisicamente viene scritto sotto future-activities in quello stream, ma il destinatario è un task che verrà fatto nel futuro fuori da quello stream, come la dicitura "non in questa storia: ripulire l'argenteria" che metti a fondo di un jira. Quindi: se l'agente dice "l'elefante ha mangiato troppo" e l'utente dice /postpone-task mettere a dieta l'elefante, l'agente scrive le sue impressioni che l'elefante ha mangiato troppo in future-activities/elefante-a-dieta.md . Il lavoro verrà fatto in un nuovo stream che è out of scope rispetto all'attuale, e l'utente potrà usare quella directory con i file per lavorarci sopra. Il grosso problema sono gli agenti che senza istruzioni precise vogliono mettere l'elefante a dieta e continuano a voler mettere a dieta l'elefante e ti salutano con "hey quando mettiamo l'elefante a dieta? CE LO CHIEDE L'EUROPA", che francamente è una rottura di scatole.
 
-Io sto parlando in italiano, ma ricordiamoci che la skill deve essere scritta in inglese e poter essere usata da utenti di altre lingue. ;)
+# [text](input-output.md)
 
-La forma con campi sarebbe carina perché ci permetterebbe di pensare anche a una "validazione" dei campi in input per le funzionalità di input, aggiornamento e spostamento.
+meglio se usiamo in: out: come marker per lo script
 
-Prevedi anche un file "future-activities.md" che referenzia file in `<slug-contesto>/future-activities/` affinché il lavoro che non entra nello stream (slug, radice del tracker) corrente possa essere indirizzato al di fuori. Segnala bene agli agenti che non si torna su future-activities nel lavoro corrente. Magari dovrebbe esserci un comando /postpone-task per scrivere direttamente il contesto dell'attività futura che è ispirato allo skill handoff di Matt Popcock /Users/cat/GrokBuild/Inspirations/mattpocock/skills/skills/productivity/handoff/SKILL.md
+`**Proposta.** Se `in` o `out` manca, la riga resta valida. Un task può non avere file.`
 
-# [setup-giorni](setup-giorni.md)
+Esatto.
 
-Questo secondo me sarebbe da rivedere completamente, prova a guardare
+`Il parser accetta solo i campi. La forma libera non entra nella validazione.`
 
-/Users/cat/GrokBuild/Inspirations/mattpocock/skills/skills/engineering/setup-matt-pocock-skills/SKILL.md
+Pensiamo qualcosa tipo
 
-oppure
+`python3 add-task.py file-col-gattino.md --text "La discesa dei cavoli in salita" --in "discesa.md" --out "cavoli.md" "strada.md"` 
 
-/Users/cat/GrokBuild/Inspirations/michael-denyer/pstack-claude/plugins/pstack/skills/setup-pstack/SKILL.md
+Aggiungerà "- [ ] La discesa dei cavoli in saliti in: `discesa.md` out: `cavoli.md` `strada.md`"
 
-# [close-day](close-day.md)
-
-Come sopra, il comando deve essere in inglese con i parametri in inglese.
-
-# [albero](albero.md)
-
-Nulla da segnalare, mi sembra ok
+Non prendere `add-task.py` o il python3 come definitivi, è illustrativo.
