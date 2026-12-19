@@ -39,6 +39,8 @@ python3 scripts/setup-cat-tracker --show
 
 Without a setup file, working days are Monday to Friday. See `setup-cat-tracker`.
 
+`setup-cat-tracker --show` prints the active days and the file they come from, or `default`. A project override in the working directory wins over the user file. Writing the user file while that override exists still writes the user file and warns that the override still wins.
+
 ## Stream layout
 
 ```text

@@ -280,6 +280,83 @@ class PluginTests(unittest.TestCase):
         self.assertTrue((stream / "2026-12-19.md").is_file())
         self.assertFalse((stream / "2026-12-21.md").exists())
 
+    def test_setup_show_names_default_source(self) -> None:
+        empty = self.tmp / "empty-setup"
+        empty.mkdir()
+        shown = run_script(
+            "setup-cat-tracker", "--show", cwd=empty, env=self.env
+        )
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        self.assertIn("monday tuesday wednesday thursday friday", shown.stdout)
+        self.assertIn("source: default", shown.stdout)
+
+    def test_setup_show_names_project_file(self) -> None:
+        project = self.tmp / "show-project"
+        project.mkdir()
+        written = run_script(
+            "setup-cat-tracker",
+            "--saturday",
+            "--project",
+            "--harness",
+            "claude",
+            cwd=project,
+            env=self.env,
+        )
+        self.assertEqual(written.returncode, 0, written.stderr)
+        shown = run_script(
+            "setup-cat-tracker", "--show", cwd=project, env=self.env
+        )
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        override = (project / ".claude" / "cat-tracker-setup.md").resolve()
+        self.assertIn("saturday", shown.stdout)
+        self.assertIn(f"source: {override}", shown.stdout)
+
+    def test_user_setup_warns_when_project_override_wins(self) -> None:
+        project = self.tmp / "warn-project"
+        project.mkdir()
+        override = run_script(
+            "setup-cat-tracker",
+            "--saturday",
+            "--sunday",
+            "--project",
+            "--harness",
+            "claude",
+            cwd=project,
+            env=self.env,
+        )
+        self.assertEqual(override.returncode, 0, override.stderr)
+        written = run_script(
+            "setup-cat-tracker",
+            "--harness",
+            "claude",
+            cwd=project,
+            env=self.env,
+        )
+        self.assertEqual(written.returncode, 0, written.stderr)
+        user_file = Path(self.env["CLAUDE_CONFIG_DIR"]) / "cat-tracker-setup.md"
+        self.assertTrue(user_file.is_file())
+        self.assertEqual(
+            user_file.read_text(encoding="utf-8"),
+            "monday\ntuesday\nwednesday\nthursday\nfriday\n",
+        )
+        project_file = (project / ".claude" / "cat-tracker-setup.md").resolve()
+        self.assertIn("warning: project override still wins:", written.stdout)
+        self.assertIn(str(project_file), written.stdout)
+        shown = run_script(
+            "setup-cat-tracker", "--show", cwd=project, env=self.env
+        )
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        self.assertIn("saturday sunday", shown.stdout)
+        self.assertIn(f"source: {project_file}", shown.stdout)
+
+    def test_setup_skill_asks_where_to_write(self) -> None:
+        text = (ROOT / "skills" / "setup-cat-tracker" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("Ask where to write", text)
+        self.assertIn("source:", text)
+        self.assertIn("warning: project override still wins", text)
+
     def test_check_task_prints_number_and_text(self) -> None:
         stream = self.copy_example("JIRA-910623")
         workday = stream / "2026-12-18.md"

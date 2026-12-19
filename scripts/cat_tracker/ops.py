@@ -8,6 +8,7 @@ from .context import resolve_context, stream_slug
 from .errors import TrackerError
 from .setup import (
     detect_harness,
+    find_project_setup,
     is_working_day,
     load_working_days,
     next_working_day,
@@ -427,4 +428,9 @@ def write_setup(
     path = setup_write_path(harness or detect_harness(), project, cwd)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render_setup(days), encoding="utf-8")
-    return str(path)
+    lines = [str(path.resolve())]
+    if not project:
+        override = find_project_setup(cwd)
+        if override is not None:
+            lines.append(f"warning: project override still wins: {override.resolve()}")
+    return "\n".join(lines)

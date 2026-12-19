@@ -11,10 +11,12 @@ Stay in the working directory. Call the script by its path under this skill dire
 
 ## Steps
 
-1. Run `python3 <this skill directory>/../../scripts/setup-cat-tracker --show` and read the current days.
-2. If no setup file exists, propose Monday to Friday.
+1. Run `python3 <this skill directory>/../../scripts/setup-cat-tracker --show` and read the current days and the `source:` line.
+2. If `source:` is `default`, propose Monday to Friday.
 3. Ask whether to add Saturday and Sunday.
 4. Show the draft list, one English day name per line.
-5. After the user confirms, run `python3 <this skill directory>/../../scripts/setup-cat-tracker`. Add `--saturday` and `--sunday` only when chosen. Add `--project` to write the project override. Add `--harness grok`, `--harness claude`, or `--harness cursor` when the runtime is known.
+5. Ask where to write. User setup applies to every project without its own override. Project setup writes the override in this working directory. If `source:` is already a project file, say that a user-level write will not change the days used here.
+6. After the user confirms the days and the place, run `python3 <this skill directory>/../../scripts/setup-cat-tracker`. Add `--saturday` and `--sunday` only when chosen. Add `--project` when the user chose this project. Add `--harness grok`, `--harness claude`, or `--harness cursor` when the runtime is known.
+7. Show the script output. If it contains `warning: project override still wins`, say that this directory still uses the project file.
 
-Re-running the skill rewrites the file. A missing, empty, or never-written setup means Monday to Friday.
+Re-running the skill rewrites the chosen file. A missing, empty, or never-written setup means Monday to Friday.

@@ -48,16 +48,35 @@ def parse_setup_text(text: str, source: str) -> tuple[str, ...]:
     return tuple(days)
 
 
-def load_working_days(cwd: Path | None = None) -> tuple[str, ...]:
+def find_project_setup(cwd: Path | None = None) -> Path | None:
     root = cwd or Path.cwd()
     for relative in PROJECT_OVERRIDES:
         path = root / relative
         if path.is_file():
-            return parse_setup_text(path.read_text(encoding="utf-8"), str(path))
+            return path
+    return None
+
+
+def find_user_setup() -> Path | None:
     for path in user_setup_paths():
         if path.is_file():
-            return parse_setup_text(path.read_text(encoding="utf-8"), str(path))
-    return DEFAULT_DAYS
+            return path
+    return None
+
+
+def resolve_setup(cwd: Path | None = None) -> tuple[tuple[str, ...], Path | None]:
+    project = find_project_setup(cwd)
+    if project is not None:
+        return parse_setup_text(project.read_text(encoding="utf-8"), str(project)), project
+    user = find_user_setup()
+    if user is not None:
+        return parse_setup_text(user.read_text(encoding="utf-8"), str(user)), user
+    return DEFAULT_DAYS, None
+
+
+def load_working_days(cwd: Path | None = None) -> tuple[str, ...]:
+    days, _source = resolve_setup(cwd)
+    return days
 
 
 def weekday_name(day: date) -> str:

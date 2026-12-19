@@ -16,7 +16,7 @@ from .ops import (
     start_tracker,
     write_setup,
 )
-from .setup import DEFAULT_DAYS, detect_harness, load_working_days
+from .setup import DEFAULT_DAYS, detect_harness, resolve_setup
 
 
 def run(handler) -> int:
@@ -169,9 +169,10 @@ def setup_main(argv: list[str] | None = None) -> int:
     parser.add_argument("--show", action="store_true")
     args = parser.parse_args(argv)
     if args.show:
-        days = load_working_days()
+        days, source = resolve_setup()
         harness = args.harness or detect_harness()
-        return run(lambda: f"{harness}: {' '.join(days)}")
+        origin = "default" if source is None else str(source.resolve())
+        return run(lambda: f"{harness}: {' '.join(days)}\nsource: {origin}")
     days = list(args.days) if args.days else list(DEFAULT_DAYS)
     if args.saturday and "saturday" not in days:
         days.append("saturday")

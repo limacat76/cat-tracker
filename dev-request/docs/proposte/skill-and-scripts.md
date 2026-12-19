@@ -14,7 +14,7 @@
 
 ## Skill utente
 
-- `setup-cat-tracker`. Scrive il setup utente dei giorni lavorativi.
+- `setup-cat-tracker`. Scrive il setup dei giorni lavorativi. Chiede se scrivere il file utente o l'override di questo progetto.
 - `find-open-days`. Cerca gli stream con almeno un gattino. Se uno stream ha più gattini, suggerisce il merge. Dopo il sì, chiama `merge-days`.
 - `close-day`. Chiude il giorno e sposta le checkbox non finite.
 - `postpone-task`. Rinvia un'attività fuori dallo stream corrente.

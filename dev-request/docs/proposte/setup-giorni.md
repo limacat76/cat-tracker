@@ -24,11 +24,12 @@
 
 La skill `setup-cat-tracker`, in inglese:
 
-1. Legge il setup utente se esiste.
+1. Legge i giorni attivi e il file da cui arrivano. Se non c'è un file, la fonte è il default Monday-Friday.
 2. Se manca, propone Monday-Friday.
 3. Chiede se aggiungere Saturday e Sunday.
 4. Mostra la bozza.
-5. Scrive il file solo dopo conferma.
+5. Chiede dove scrivere: setup utente, oppure override di questo progetto.
+6. Scrive il file solo dopo conferma.
 
 Il file è un Markdown corto, giorni in inglese, uno per riga:
 
@@ -59,6 +60,10 @@ Il setup non elenca festività. Un Friday resta lavorativo anche se è festa.
 | Cursor, se usato | `~/.cursor/cat-tracker-setup.md` | `.cursor/cat-tracker-setup.md` nella directory di lavoro |
 
 Se esiste l'override di progetto, quello vince. I comandi non cercano un setup dentro `<slug-contesto>/`.
+
+`--show` stampa i giorni attivi e la fonte. La fonte è il path del file, oppure `default` se vale Monday-Friday perché manca ogni file.
+
+Senza `--project`, lo script scrive il file utente. Se in questa directory di lavoro esiste già un override di progetto, lo script scrive comunque il file utente e avvisa che l'override vince ancora. La skill chiede dove scrivere prima di lanciare lo script.
 
 ## Fuso e oggi
 
