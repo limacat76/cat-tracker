@@ -21,6 +21,8 @@ HEADLINE_RE = re.compile(
 )
 TASK_RE = re.compile(r"^(?P<indent> *)- \[(?P<mark>[ x-])\] (?P<body>.+)$")
 PATH_RE = re.compile(r"`([^`]+)`")
+IN_MARK_RE = re.compile(r"(?:^| )in:\s*")
+OUT_MARK_RE = re.compile(r"(?:^| )out:\s*")
 WORKDAY_NAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.md$")
 MARK_TO_STATUS = {" ": "open", "x": "done", "-": "partial"}
 STATUS_TO_MARK = {"open": " ", "done": "x", "partial": "-"}
@@ -92,27 +94,27 @@ class Workday:
 
 
 def parse_task_body(body: str) -> tuple[str, list[str], list[str]]:
-    in_at = body.find(" in: ")
-    out_at = body.find(" out: ")
-    if in_at == -1 and out_at == -1:
+    in_match = IN_MARK_RE.search(body)
+    out_match = OUT_MARK_RE.search(body)
+    if in_match is None and out_match is None:
         text = body.strip()
         if not text:
             raise TrackerError("task text is empty")
         return text, [], []
-    if in_at != -1 and out_at != -1 and out_at < in_at:
+    if in_match is not None and out_match is not None and out_match.start() < in_match.start():
         raise TrackerError("out: must follow in:")
-    if in_at == -1:
-        text = body[:out_at].strip()
-        outs = PATH_RE.findall(body[out_at + 5 :])
+    if in_match is None:
+        text = body[: out_match.start()].strip()
+        outs = PATH_RE.findall(body[out_match.end() :])
         ins: list[str] = []
-    elif out_at == -1:
-        text = body[:in_at].strip()
-        ins = PATH_RE.findall(body[in_at + 4 :])
+    elif out_match is None:
+        text = body[: in_match.start()].strip()
+        ins = PATH_RE.findall(body[in_match.end() :])
         outs = []
     else:
-        text = body[:in_at].strip()
-        ins = PATH_RE.findall(body[in_at + 4 : out_at])
-        outs = PATH_RE.findall(body[out_at + 5 :])
+        text = body[: in_match.start()].strip()
+        ins = PATH_RE.findall(body[in_match.end() : out_match.start()])
+        outs = PATH_RE.findall(body[out_match.end() :])
     if not text:
         raise TrackerError("task text is empty")
     return text, ins, outs

@@ -1,10 +1,14 @@
 # Cat-Tracker
 
-Lightweight task tracking for text harnesses. The user calls a skill. The skill runs a Python 3 script. The script reads and writes the tracker files.
+Lightweight task tracking for textual harnesses.
 
-Python 3 is required.
+Cat-Tracker keeps a directory for each stream of work. A stream holds tasks and sub-tasks, split by day.
 
-Design notes stay in [dev-request](dev-request/README.md).
+The preferred usage is to either ask your agent or call a skill directly. Skills run a Python 3 scripts that take care of keeping the tracker files consistent.
+
+Of course, python 3 is required.
+
+You can find how to use Cat-Tracker in [docs/usage.md](docs/usage.md), while the file format is in [docs/format.md](docs/format.md).
 
 ## Skills
 
@@ -17,9 +21,11 @@ Design notes stay in [dev-request](dev-request/README.md).
 
 `merge-days`, `check-task`, `add-out`, and `move-task` are scripts. They are not user skills.
 
-## Scripts
+## Instructions for agents
 
 Stay in the working directory. Call each script by path. Do not change into a skill directory.
+
+Examples:
 
 ```text
 python3 scripts/start-tracker --context JIRA-910623 --day 2026-12-18 --text "review bozza.md" --out bozza.md
@@ -41,13 +47,14 @@ Without a setup file, working days are Monday to Friday. See `setup-cat-tracker`
 
 `setup-cat-tracker --show` prints the active days and the file they come from, or `default`. A project override in the working directory wins over the user file. Writing the user file while that override exists still writes the user file and warns that the override still wins.
 
-## Stream layout
+The stream layout is in [docs/format.md](docs/format.md). The workday format for agents is in each skill under `references/workday-format.md`.
+
+## Tests
+
+From the repository root:
 
 ```text
-<slug>/
-  YYYY-MM-DD.md
-  future-activities.md
-  future-activities/
+python3 -m unittest discover -s tests
 ```
 
-The workday format is in each skill under `references/workday-format.md`.
+Each test runs the scripts with a temporary home and a temporary working directory. The suite does not read this project's setup file or the developer's user setup. A test that checks a project override writes that override in its own temporary directory.

@@ -10,17 +10,40 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-EXAMPLES = ROOT / "dev-request" / "docs" / "esempi"
+EXAMPLES = ROOT / "tests" / "examples"
+
+HARNESS_ENV_KEYS = (
+    "GROK_HOME",
+    "GROK_AGENT",
+    "CLAUDE_CONFIG_DIR",
+    "CLAUDECODE",
+    "CURSOR_AGENT",
+    "CURSOR_TRACE_ID",
+)
 
 
-def run_script(name: str, *args: str, cwd: Path | None = None, env: dict | None = None):
+def isolated_env(home: Path, extra: dict | None = None) -> dict[str, str]:
     merged = os.environ.copy()
-    if env:
-        merged.update(env)
+    for key in HARNESS_ENV_KEYS:
+        merged.pop(key, None)
+    merged["HOME"] = str(home)
+    merged["GROK_HOME"] = str(home / "grok")
+    merged["CLAUDE_CONFIG_DIR"] = str(home / "claude")
+    if extra:
+        merged.update(extra)
+    return merged
+
+
+def run_script(
+    name: str,
+    *args: str,
+    cwd: Path,
+    env: dict | None = None,
+):
     return subprocess.run(
         [sys.executable, str(SCRIPTS / name), *args],
-        cwd=cwd or ROOT,
-        env=merged,
+        cwd=cwd,
+        env=env,
         text=True,
         capture_output=True,
         check=False,
@@ -31,15 +54,20 @@ class PluginTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp())
         self.home = Path(tempfile.mkdtemp())
-        self.env = {
-            "GROK_HOME": str(self.home / "grok"),
-            "CLAUDE_CONFIG_DIR": str(self.home / "claude"),
-            "HOME": str(self.home),
-        }
+        self.cwd = Path(tempfile.mkdtemp())
+        self.env = isolated_env(self.home)
 
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp)
         shutil.rmtree(self.home)
+        shutil.rmtree(self.cwd)
+
+    def run_plugin(
+        self, name: str, *args: str, cwd: Path | None = None, env: dict | None = None
+    ):
+        return run_script(
+            name, *args, cwd=cwd or self.cwd, env=env or self.env
+        )
 
     def copy_example(self, name: str) -> Path:
         dest = self.tmp / name
@@ -48,7 +76,7 @@ class PluginTests(unittest.TestCase):
 
     def test_close_day_moves_open_jira_tasks_to_monday(self) -> None:
         stream = self.copy_example("JIRA-910623")
-        result = run_script(
+        result = self.run_plugin(
             "close-day", "--context", str(stream), "--day", "2026-12-18", env=self.env
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -58,7 +86,7 @@ class PluginTests(unittest.TestCase):
         self.assertNotIn("- [ ]", closed)
         self.assertIn("calcolare la radice quadrata", dest)
         self.assertIn("rivedere il testo", dest)
-        again = run_script(
+        again = self.run_plugin(
             "close-day", "--context", str(stream), "--day", "2026-12-18", env=self.env
         )
         self.assertEqual(again.returncode, 0, again.stderr)
@@ -66,7 +94,7 @@ class PluginTests(unittest.TestCase):
 
     def test_close_day_matches_write_chapter_examples(self) -> None:
         stream = self.copy_example("write-chapter")
-        result = run_script(
+        result = self.run_plugin(
             "close-day", "--context", str(stream), "--day", "2026-12-18", env=self.env
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -86,7 +114,7 @@ class PluginTests(unittest.TestCase):
     def test_add_task_matches_design_example(self) -> None:
         stream = self.copy_example("JIRA-910623")
         workday = stream / "2026-12-18.md"
-        result = run_script(
+        result = self.run_plugin(
             "add-task",
             "--workday",
             str(workday),
@@ -109,7 +137,7 @@ class PluginTests(unittest.TestCase):
     def test_start_tracker_from_copies_intent_not_files(self) -> None:
         source = self.copy_example("write-chapter")
         dest = self.tmp / "nuovo-capitolo"
-        result = run_script(
+        result = self.run_plugin(
             "start-tracker",
             "--context",
             str(dest),
@@ -128,7 +156,7 @@ class PluginTests(unittest.TestCase):
 
     def test_find_open_days_and_merge(self) -> None:
         stream = self.tmp / "merge-stream"
-        first = run_script(
+        first = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -138,7 +166,7 @@ class PluginTests(unittest.TestCase):
             "old open",
             env=self.env,
         )
-        second = run_script(
+        second = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -150,10 +178,10 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertEqual(second.returncode, 0, second.stderr)
-        listed = run_script("find-open-days", "--path", str(self.tmp), env=self.env)
+        listed = self.run_plugin("find-open-days", "--path", str(self.tmp), env=self.env)
         self.assertEqual(listed.returncode, 0, listed.stderr)
         self.assertIn("merge-stream 2026-12-17 2026-12-18", listed.stdout)
-        merged = run_script("merge-days", "--context", str(stream), env=self.env)
+        merged = self.run_plugin("merge-days", "--context", str(stream), env=self.env)
         self.assertEqual(merged.returncode, 0, merged.stderr)
         open_files = []
         closed_files = []
@@ -171,7 +199,7 @@ class PluginTests(unittest.TestCase):
 
     def test_postpone_writes_future_files_and_removes_checkbox(self) -> None:
         stream = self.copy_example("JIRA-910623")
-        result = run_script(
+        result = self.run_plugin(
             "postpone-task",
             "--context",
             str(stream),
@@ -189,10 +217,10 @@ class PluginTests(unittest.TestCase):
         self.assertTrue(any((stream / "future-activities").glob("*.md")))
 
     def test_setup_saturday_changes_friday_destination(self) -> None:
-        setup = run_script("setup-cat-tracker", "--saturday", env=self.env)
+        setup = self.run_plugin("setup-cat-tracker", "--saturday", env=self.env)
         self.assertEqual(setup.returncode, 0, setup.stderr)
         stream = self.tmp / "sat"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -203,7 +231,7 @@ class PluginTests(unittest.TestCase):
             env=self.env,
         )
         self.assertEqual(created.returncode, 0, created.stderr)
-        closed = run_script(
+        closed = self.run_plugin(
             "close-day", "--context", str(stream), "--day", "2026-12-18", env=self.env
         )
         self.assertEqual(closed.returncode, 0, closed.stderr)
@@ -211,7 +239,7 @@ class PluginTests(unittest.TestCase):
 
     def test_close_day_rejects_saturday_destination_by_default(self) -> None:
         stream = self.tmp / "nosat"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -222,7 +250,7 @@ class PluginTests(unittest.TestCase):
             env=self.env,
         )
         self.assertEqual(created.returncode, 0, created.stderr)
-        closed = run_script(
+        closed = self.run_plugin(
             "close-day",
             "--context",
             str(stream),
@@ -238,7 +266,7 @@ class PluginTests(unittest.TestCase):
     def test_project_override_changes_friday_destination(self) -> None:
         project = self.tmp / "project"
         project.mkdir()
-        setup = run_script(
+        setup = self.run_plugin(
             "setup-cat-tracker",
             "--saturday",
             "--sunday",
@@ -253,7 +281,7 @@ class PluginTests(unittest.TestCase):
         self.assertTrue(override.is_file())
         self.assertFalse((ROOT / ".claude" / "cat-tracker-setup.md").exists())
         stream = project / "demo"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             "demo",
@@ -266,7 +294,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(created.returncode, 0, created.stderr)
         self.assertTrue((stream / "2026-12-18.md").is_file())
-        closed = run_script(
+        closed = self.run_plugin(
             "close-day",
             "--context",
             "demo",
@@ -283,7 +311,7 @@ class PluginTests(unittest.TestCase):
     def test_setup_show_names_default_source(self) -> None:
         empty = self.tmp / "empty-setup"
         empty.mkdir()
-        shown = run_script(
+        shown = self.run_plugin(
             "setup-cat-tracker", "--show", cwd=empty, env=self.env
         )
         self.assertEqual(shown.returncode, 0, shown.stderr)
@@ -293,7 +321,7 @@ class PluginTests(unittest.TestCase):
     def test_setup_show_names_project_file(self) -> None:
         project = self.tmp / "show-project"
         project.mkdir()
-        written = run_script(
+        written = self.run_plugin(
             "setup-cat-tracker",
             "--saturday",
             "--project",
@@ -303,7 +331,7 @@ class PluginTests(unittest.TestCase):
             env=self.env,
         )
         self.assertEqual(written.returncode, 0, written.stderr)
-        shown = run_script(
+        shown = self.run_plugin(
             "setup-cat-tracker", "--show", cwd=project, env=self.env
         )
         self.assertEqual(shown.returncode, 0, shown.stderr)
@@ -314,7 +342,7 @@ class PluginTests(unittest.TestCase):
     def test_user_setup_warns_when_project_override_wins(self) -> None:
         project = self.tmp / "warn-project"
         project.mkdir()
-        override = run_script(
+        override = self.run_plugin(
             "setup-cat-tracker",
             "--saturday",
             "--sunday",
@@ -325,7 +353,7 @@ class PluginTests(unittest.TestCase):
             env=self.env,
         )
         self.assertEqual(override.returncode, 0, override.stderr)
-        written = run_script(
+        written = self.run_plugin(
             "setup-cat-tracker",
             "--harness",
             "claude",
@@ -342,7 +370,7 @@ class PluginTests(unittest.TestCase):
         project_file = (project / ".claude" / "cat-tracker-setup.md").resolve()
         self.assertIn("warning: project override still wins:", written.stdout)
         self.assertIn(str(project_file), written.stdout)
-        shown = run_script(
+        shown = self.run_plugin(
             "setup-cat-tracker", "--show", cwd=project, env=self.env
         )
         self.assertEqual(shown.returncode, 0, shown.stderr)
@@ -360,7 +388,7 @@ class PluginTests(unittest.TestCase):
     def test_check_task_prints_number_and_text(self) -> None:
         stream = self.copy_example("JIRA-910623")
         workday = stream / "2026-12-18.md"
-        checked = run_script(
+        checked = self.run_plugin(
             "check-task",
             "--workday",
             str(workday),
@@ -374,7 +402,7 @@ class PluginTests(unittest.TestCase):
 
     def test_add_task_parent_shifts_numbers_and_check_task_prints_text(self) -> None:
         stream = self.tmp / "shift"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -388,7 +416,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(created.returncode, 0, created.stderr)
         workday = stream / "2026-12-18.md"
-        added = run_script(
+        added = self.run_plugin(
             "add-task",
             "--workday",
             str(workday),
@@ -399,7 +427,7 @@ class PluginTests(unittest.TestCase):
             env=self.env,
         )
         self.assertEqual(added.returncode, 0, added.stderr)
-        checked = run_script(
+        checked = self.run_plugin(
             "check-task",
             "--workday",
             str(workday),
@@ -448,7 +476,7 @@ class PluginTests(unittest.TestCase):
 
     def test_add_task_at_inserts_among_siblings(self) -> None:
         stream = self.tmp / "insert"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -462,7 +490,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(created.returncode, 0, created.stderr)
         workday = stream / "2026-12-18.md"
-        inserted = run_script(
+        inserted = self.run_plugin(
             "add-task",
             "--workday",
             str(workday),
@@ -482,7 +510,7 @@ class PluginTests(unittest.TestCase):
 
     def test_add_task_at_inserts_under_parent(self) -> None:
         stream = self.tmp / "tree"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -494,7 +522,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(created.returncode, 0, created.stderr)
         workday = stream / "2026-12-19.md"
-        parented = run_script(
+        parented = self.run_plugin(
             "add-task",
             "--workday",
             str(workday),
@@ -505,7 +533,7 @@ class PluginTests(unittest.TestCase):
             env=self.env,
         )
         self.assertEqual(parented.returncode, 0, parented.stderr)
-        inserted = run_script(
+        inserted = self.run_plugin(
             "add-task",
             "--workday",
             str(workday),
@@ -526,7 +554,7 @@ class PluginTests(unittest.TestCase):
     def test_add_task_without_at_still_appends(self) -> None:
         stream = self.copy_example("JIRA-910623")
         workday = stream / "2026-12-18.md"
-        result = run_script(
+        result = self.run_plugin(
             "add-task",
             "--workday",
             str(workday),
@@ -546,7 +574,7 @@ class PluginTests(unittest.TestCase):
         stream = self.copy_example("JIRA-910623")
         workday = stream / "2026-12-18.md"
         before = workday.read_text(encoding="utf-8")
-        result = run_script(
+        result = self.run_plugin(
             "add-task",
             "--workday",
             str(workday),
@@ -561,7 +589,7 @@ class PluginTests(unittest.TestCase):
 
     def test_move_task_reorders_top_level(self) -> None:
         stream = self.tmp / "reorder"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -577,7 +605,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(created.returncode, 0, created.stderr)
         workday = stream / "2026-12-18.md"
-        moved = run_script(
+        moved = self.run_plugin(
             "move-task",
             "--workday",
             str(workday),
@@ -598,7 +626,7 @@ class PluginTests(unittest.TestCase):
 
     def test_move_task_inserts_under_parent(self) -> None:
         stream = self.tmp / "reparent"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -612,7 +640,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(created.returncode, 0, created.stderr)
         workday = stream / "2026-12-19.md"
-        moved = run_script(
+        moved = self.run_plugin(
             "move-task",
             "--workday",
             str(workday),
@@ -631,7 +659,7 @@ class PluginTests(unittest.TestCase):
 
     def test_move_task_keeps_children_with_parent(self) -> None:
         stream = self.tmp / "subtree"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -645,7 +673,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(created.returncode, 0, created.stderr)
         workday = stream / "2026-12-18.md"
-        child = run_script(
+        child = self.run_plugin(
             "add-task",
             "--workday",
             str(workday),
@@ -656,7 +684,7 @@ class PluginTests(unittest.TestCase):
             env=self.env,
         )
         self.assertEqual(child.returncode, 0, child.stderr)
-        moved = run_script(
+        moved = self.run_plugin(
             "move-task",
             "--workday",
             str(workday),
@@ -675,7 +703,7 @@ class PluginTests(unittest.TestCase):
 
     def test_move_task_without_at_appends(self) -> None:
         stream = self.tmp / "append-move"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -689,7 +717,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(created.returncode, 0, created.stderr)
         workday = stream / "2026-12-18.md"
-        moved = run_script(
+        moved = self.run_plugin(
             "move-task",
             "--workday",
             str(workday),
@@ -709,7 +737,7 @@ class PluginTests(unittest.TestCase):
         stream = self.copy_example("JIRA-910623")
         workday = stream / "2026-12-18.md"
         before = workday.read_text(encoding="utf-8")
-        result = run_script(
+        result = self.run_plugin(
             "move-task",
             "--workday",
             str(workday),
@@ -724,7 +752,7 @@ class PluginTests(unittest.TestCase):
 
     def test_move_task_refuses_move_under_own_child(self) -> None:
         stream = self.tmp / "cycle"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -736,7 +764,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(created.returncode, 0, created.stderr)
         workday = stream / "2026-12-18.md"
-        child = run_script(
+        child = self.run_plugin(
             "add-task",
             "--workday",
             str(workday),
@@ -748,7 +776,7 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(child.returncode, 0, child.stderr)
         before = workday.read_text(encoding="utf-8")
-        result = run_script(
+        result = self.run_plugin(
             "move-task",
             "--workday",
             str(workday),
@@ -761,9 +789,62 @@ class PluginTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(workday.read_text(encoding="utf-8"), before)
 
+    def test_compact_and_comma_in_lists_keep_the_same_paths(self) -> None:
+        stream = self.tmp / "lists"
+        created = self.run_plugin(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "hold",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        workday = stream / "2026-12-18.md"
+        compact = workday.read_text(encoding="utf-8").replace(
+            "- [ ] hold",
+            "- [ ] hold in:`a.md`,`quack.mp3`,`quake_for_real_dude.exe`",
+        )
+        workday.write_text(compact, encoding="utf-8")
+        checked = self.run_plugin(
+            "check-task",
+            "--workday",
+            str(workday),
+            "--task",
+            "1",
+            env=self.env,
+        )
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        after_compact = workday.read_text(encoding="utf-8")
+        self.assertIn(
+            "- [x] hold in: `a.md` `quack.mp3` `quake_for_real_dude.exe`",
+            after_compact,
+        )
+
+        spaced = after_compact.replace(
+            "- [x] hold in: `a.md` `quack.mp3` `quake_for_real_dude.exe`",
+            "- [ ] hold in: `a.md`, `quack.mp3`, `quake_for_real_dude.exe`.",
+        )
+        workday.write_text(spaced, encoding="utf-8")
+        checked_again = self.run_plugin(
+            "check-task",
+            "--workday",
+            str(workday),
+            "--task",
+            "1",
+            env=self.env,
+        )
+        self.assertEqual(checked_again.returncode, 0, checked_again.stderr)
+        self.assertIn(
+            "- [x] hold in: `a.md` `quack.mp3` `quake_for_real_dude.exe`",
+            workday.read_text(encoding="utf-8"),
+        )
+
     def test_postpone_last_task_leaves_open_day_without_checkboxes(self) -> None:
         stream = self.tmp / "empty-open"
-        created = run_script(
+        created = self.run_plugin(
             "start-tracker",
             "--context",
             str(stream),
@@ -774,7 +855,7 @@ class PluginTests(unittest.TestCase):
             env=self.env,
         )
         self.assertEqual(created.returncode, 0, created.stderr)
-        postponed = run_script(
+        postponed = self.run_plugin(
             "postpone-task",
             "--context",
             str(stream),
@@ -788,9 +869,92 @@ class PluginTests(unittest.TestCase):
         text = (stream / "2026-12-19.md").read_text(encoding="utf-8")
         self.assertIn("😺", text.splitlines()[0])
         self.assertNotIn("- [ ]", text)
-        listed = run_script("find-open-days", "--path", str(self.tmp), env=self.env)
+        listed = self.run_plugin("find-open-days", "--path", str(self.tmp), env=self.env)
         self.assertEqual(listed.returncode, 0, listed.stderr)
         self.assertIn("empty-open", listed.stdout)
+
+    def test_default_runs_ignore_checkout_and_user_setup(self) -> None:
+        shown = self.run_plugin("setup-cat-tracker", "--show")
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        self.assertIn("monday tuesday wednesday thursday friday", shown.stdout)
+        self.assertIn("source: default", shown.stdout)
+
+        for relative in (
+            Path(".grok/cat-tracker-setup.md"),
+            Path(".claude/cat-tracker-setup.md"),
+            Path(".cursor/cat-tracker-setup.md"),
+        ):
+            override = ROOT / relative
+            if override.is_file():
+                leaked = self.run_plugin(
+                    "setup-cat-tracker", "--show", cwd=ROOT
+                )
+                self.assertEqual(leaked.returncode, 0, leaked.stderr)
+                self.assertIn(str(override.resolve()), leaked.stdout)
+                self.assertNotEqual(shown.stdout, leaked.stdout)
+                break
+
+        developer = Path(tempfile.mkdtemp())
+        try:
+            developer_home = developer / "home"
+            developer_home.mkdir()
+            user_setup = developer_home / ".cursor" / "cat-tracker-setup.md"
+            user_setup.parent.mkdir()
+            user_setup.write_text(
+                "monday\ntuesday\nwednesday\nthursday\nfriday\nsaturday\nsunday\n",
+                encoding="utf-8",
+            )
+            project = developer / "project"
+            project.mkdir()
+            project_setup = project / ".cursor" / "cat-tracker-setup.md"
+            project_setup.parent.mkdir()
+            project_setup.write_text(
+                "monday\ntuesday\nwednesday\nthursday\nfriday\nsaturday\nsunday\n",
+                encoding="utf-8",
+            )
+            isolated_show = self.run_plugin("setup-cat-tracker", "--show")
+            self.assertEqual(isolated_show.returncode, 0, isolated_show.stderr)
+            self.assertIn("source: default", isolated_show.stdout)
+
+            leaked_user = self.run_plugin(
+                "setup-cat-tracker",
+                "--show",
+                env=isolated_env(developer_home),
+            )
+            self.assertEqual(leaked_user.returncode, 0, leaked_user.stderr)
+            self.assertIn("saturday sunday", leaked_user.stdout)
+            self.assertIn(str(user_setup.resolve()), leaked_user.stdout)
+
+            leaked_project = self.run_plugin(
+                "setup-cat-tracker", "--show", cwd=project
+            )
+            self.assertEqual(leaked_project.returncode, 0, leaked_project.stderr)
+            self.assertIn("saturday sunday", leaked_project.stdout)
+            self.assertIn(str(project_setup.resolve()), leaked_project.stdout)
+
+            stream = self.tmp / "isolated-close"
+            created = self.run_plugin(
+                "start-tracker",
+                "--context",
+                str(stream),
+                "--day",
+                "2026-12-18",
+                "--text",
+                "friday work",
+            )
+            self.assertEqual(created.returncode, 0, created.stderr)
+            closed = self.run_plugin(
+                "close-day",
+                "--context",
+                str(stream),
+                "--day",
+                "2026-12-18",
+            )
+            self.assertEqual(closed.returncode, 0, closed.stderr)
+            self.assertTrue((stream / "2026-12-21.md").is_file())
+            self.assertFalse((stream / "2026-12-19.md").exists())
+        finally:
+            shutil.rmtree(developer)
 
 
 if __name__ == "__main__":

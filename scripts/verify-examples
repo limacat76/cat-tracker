@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -11,10 +12,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
-EXAMPLES = ROOT / "dev-request" / "docs" / "esempi"
+EXAMPLES = ROOT / "tests" / "examples"
+HARNESS_ENV_KEYS = (
+    "GROK_HOME",
+    "GROK_AGENT",
+    "CLAUDE_CONFIG_DIR",
+    "CLAUDECODE",
+    "CURSOR_AGENT",
+    "CURSOR_TRACE_ID",
+)
 
 
-def run_close(stream: Path) -> None:
+def isolated_env(home: Path) -> dict[str, str]:
+    env = os.environ.copy()
+    for key in HARNESS_ENV_KEYS:
+        env.pop(key, None)
+    env["HOME"] = str(home)
+    env["GROK_HOME"] = str(home / "grok")
+    env["CLAUDE_CONFIG_DIR"] = str(home / "claude")
+    return env
+
+
+def run_close(stream: Path, cwd: Path, env: dict[str, str]) -> None:
     result = subprocess.run(
         [
             sys.executable,
@@ -24,6 +43,8 @@ def run_close(stream: Path) -> None:
             "--day",
             "2026-12-18",
         ],
+        cwd=cwd,
+        env=env,
         text=True,
         capture_output=True,
         check=False,
@@ -34,13 +55,15 @@ def run_close(stream: Path) -> None:
 
 def main() -> int:
     tmp = Path(tempfile.mkdtemp())
+    home = Path(tempfile.mkdtemp())
     try:
+        env = isolated_env(home)
         jira = tmp / "JIRA-910623"
         chapter = tmp / "write-chapter"
         shutil.copytree(EXAMPLES / "JIRA-910623", jira)
         shutil.copytree(EXAMPLES / "write-chapter", chapter)
-        run_close(jira)
-        run_close(chapter)
+        run_close(jira, tmp, env)
+        run_close(chapter, tmp, env)
         closed = (jira / "2026-12-18.md").read_text(encoding="utf-8")
         dest = (jira / "2026-12-21.md").read_text(encoding="utf-8")
         if "⭐️" not in closed.splitlines()[0]:
@@ -65,6 +88,7 @@ def main() -> int:
         return 0
     finally:
         shutil.rmtree(tmp)
+        shutil.rmtree(home)
 
 
 if __name__ == "__main__":

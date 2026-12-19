@@ -11,6 +11,6 @@ I file di output nominati nelle checkbox possono non esistere ancora. Negli esem
 
 I file `dopo-close-day-*.md` in `write-chapter` sono illustrazioni. In uno stream vivo la destinazione si chiamerebbe `2026-12-21.md`, e il giorno chiuso resterebbe `2026-12-18.md`.
 
-Il setup utente non sta dentro questi stream. Vedi [setup dei giorni](../proposte/setup-giorni.md).
+Il setup utente non sta dentro questi stream. Vedi `setup-cat-tracker`.
 
-Il layout degli stream segue [layout](../proposte/layout.md): giornate datate nella directory dello stream, file di input e output nella stessa directory, `future-activities.md` e `future-activities/` solo dove c'è lavoro rinviato.
+Il layout degli stream segue [docs/format.md](../../docs/format.md): giornate datate nella directory dello stream, file di input e output nella stessa directory, `future-activities.md` e `future-activities/` solo dove c'è lavoro rinviato.
