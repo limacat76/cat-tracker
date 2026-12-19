@@ -2,33 +2,31 @@
 
 Una domanda per voce. Queste domande continuano [docs/domande-aperte.md](../docs/domande-aperte.md). Lì le domande della revisione precedente risultano chiuse.
 
+Le risposte del 2026-12-19 stanno in [requisiti in ingresso](requisiti.md) e nelle proposte. Qui restano solo i punti ancora aperti.
+
 ## Ancora da scegliere
 
-1. Si introduce uno script per spostare un task, con `--before` e `--after` anche in `add-task`?
+1. Per `add-task`, il parametro di posizione è `--at <n>`?
 
-`add-task` deve aggiungere un task quindi qualcosa di posizionale ci vuole. Perché non --at?
+2. `--at <n>` indica la posizione 1-based tra i fratelli, cioè il primo livello oppure i figli di `--parent`?
 
-2. Si introduce anche un ordinamento per `files` o per `status`?
+3. Senza parametro di posizione, `add-task` resta in coda come oggi?
 
-Quello non serve per ora.
 
-3. L'utente può barrare una checkbox a mano, e l'agente deve chiedere se trova una checkbox già chiusa?
+4. Serve ancora uno script che sposta un task già scritto, oppure bastano l'inserimento posizionale e il riordino a mano?
 
-L'utente può barrare le checkbox a mano sì, in teoria l'agente trova le checkbox chiuse per altre attività.
-Nel caso l'utente barri la checkbox di un lavoro che è in corso con l'agente mi aspetto che l'agente lo rilevi nel report finale ma non blocchi su una cosa così banale. Confermo che mi aspetto che l'utente che barra a mano sia un eccezione, e che i conflitti sul task attuale siano un caso minimo (magari l'utente potrebbe mettere dei task a mano tipo `- [ ] lavare l'auto`, mentre l'agente fa `- [ ] prenotare il parrucchiere`). Se l'utente riordinasse i task mentre l'agente ci sta lavorando sopra dichiariamo che l'agente cerca di fare il lavoro migliore possibile.
 
-4. Un giorno aperto senza checkbox, dopo `postpone-task` sull'ultimo task, è ammesso?
+5. Se l'utente barra a mano la checkbox del lavoro in corso, l'agente annota il fatto nel report finale e basta, senza chiedere?
 
-Avevamo detto di sì mi pare.
 
-5. Se quel giorno è ammesso, `find-open-days` deve segnalarlo in modo diverso da un giorno aperto con lavoro?
+6. L'agente resta l'unico che deve passare dagli script, anche se l'utente può barrare, aggiungere o riordinare a mano?
 
-No, il gattino è il discriminante.
+7. Il reminder `Change this file only through the tracker scripts.` resta così?
 
 ## Già chiuso in questa cartella
 
-Niente. I file in `docs-incoming` sono proposte da iterare.
+Ordinamento automatico per `files` o per `status`: non serve per ora. L'utente può barrare a mano. L'utente può aggiungere a mano una riga di task. L'utente può riordinare a mano mentre l'agente lavora; l'agente cerca di fare il lavoro migliore possibile. Se l'utente barra a mano il lavoro in corso, l'agente lo rileva nel report finale e non si blocca. La mano dell'utente è un'eccezione. Un giorno aperto senza checkbox dopo `postpone-task` è ammesso. `find-open-days` non lo segnala in modo diverso: il gattino è il discriminante.
 
 ## Fuori da questa revisione
 
-Non si implementano riordino, barratura a mano, né il giorno aperto senza checkbox finché queste domande non sono chiuse.
+Non si unisce in `docs` e non si implementa finché queste domande non sono chiuse.

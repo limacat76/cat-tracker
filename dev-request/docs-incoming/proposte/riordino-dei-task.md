@@ -4,8 +4,6 @@
 
 **Requisito.** Gli agenti scrivono sul tracker tramite script. Vedi [skill e script](../../docs/proposte/skill-and-scripts.md).
 
-**Requisito.** Il workday non si modifica a mano.
-
 Oggi nessuno script inserisce un task prima di un altro, sposta un task, o ordina la lista. `add-task` aggiunge sempre in coda: alla fine della giornata, oppure alla fine dei figli con `--parent`.
 
 `--task` e `--parent` restano la posizione nel file, a partire da 1. Dopo `add-task --parent` i numeri slittano. Le skill dicono di rileggere la lista numerata prima di `check-task` e di `postpone-task --task`. `check-task` stampa il numero e il testo del task barrato.
@@ -25,58 +23,36 @@ Stream di prova, giornata con un albero. L'utente chiede due step che vanno fatt
 
 Chi legge dall'alto in basso trova il lancio prima della build. `close-day` conserva l'ordine relativo degli step che sposta.
 
-I documenti di design in `docs` non dicono se l'ordine delle checkbox è anche l'ordine di esecuzione. Il feedback del 2026-12-18 dice che di massima sì, e che non è importante: l'utente sceglie il prossimo step. Quel punto resta fuori da questa proposta. Vedi il finding in [feedback](../../feedback/2026-12-18-ordine-dei-task.md).
+I documenti di design in `docs` non dicono se l'ordine delle checkbox è anche l'ordine di esecuzione. Il feedback del 2026-12-18 dice che di massima sì, e che non è importante: l'utente sceglie il prossimo step. Vedi il finding in [feedback](../../feedback/2026-12-18-ordine-dei-task.md).
 
-## Proposta: spostare un task
+## Risposte del 2026-12-19
 
-**Proposta.** Un nuovo script sposta un task, con tutti i suoi figli, prima o dopo un altro. Non è una skill utente. Per ora è solo script, oppure opzione di uno script esistente.
+**Requisito.** Per ora non si introduce un ordinamento automatico per `files` o per `status`. Vedi [requisiti in ingresso](../requisiti.md).
 
-```text
-move-task --workday <file> --task 4 --after 6
-```
+Sulla domanda se introdurre uno script per spostare un task, con `--before` e `--after` anche in `add-task`, la risposta è: `add-task` deve aggiungere un task, quindi qualcosa di posizionale ci vuole. Perché non `--at`?
 
-Regole proposte:
+Quella risposta non sceglie ancora `--before` / `--after` oppure `--at`. Non dice se serve ancora uno script che sposta un task già scritto.
 
-- I numeri si riferiscono al file prima dello spostamento.
-- Si sposta solo tra task con lo stesso padre. Cambiare padre è un'altra operazione.
-- Su un giorno chiuso il comando si rifiuta.
-- Il comando stampa la lista numerata aggiornata.
+**Requisito.** L'utente può riordinare a mano i task mentre l'agente ci sta lavorando. In quel caso l'agente cerca di fare il lavoro migliore possibile. Vedi [checkbox barrate a mano](checkbox-barrate-a-mano.md).
 
-**Proposta.** Le stesse opzioni `--before <n>` e `--after <n>` in `add-task` evitano l'errore già all'inserimento.
+## Proposta ancora aperta: inserimento posizionale
 
-## Proposta: ordinare la lista
+**Proposta.** `add-task` riceve un parametro di posizione. `--before` e `--after` erano la proposta precedente. `--at` è l'alternativa chiesta il 2026-12-19.
 
-**Proposta.** Un comando ordina i figli di un task, o il primo livello, secondo un criterio. Anche questo non è una skill utente.
+`--parent` resta il padre. La posizione vale tra i fratelli: primo livello, oppure figli di quel padre.
 
-```text
-sort-tasks --workday <file> --parent 1 --by files
-```
+Senza parametro di posizione, `add-task` può restare in coda come oggi. Anche questo va confermato.
 
-| Criterio | Effetto | Limite |
-| --- | --- | --- |
-| `files` | Chi produce un file in `out:` viene prima di chi lo usa in `in:` | Serve che i task nominino i file. I cicli vanno segnalati come errore. |
-| `status` | Prima i task finiti, poi quelli aperti | Non corregge l'ordine di esecuzione. |
+## Proposta ancora aperta: spostare un task già scritto
 
-A parità di criterio si conserva l'ordine esistente. Nel caso reale `files` non avrebbe aiutato: nessuno step ha `in:` o `out:`.
+**Proposta.** Un comando sposta un task già presente, con tutti i suoi figli, in un'altra posizione tra gli stessi fratelli. Non è una skill utente.
 
-## Confronto
+Se l'utente riordina a mano, questo comando può non servire. Va deciso.
 
-| | Riordino | Ordinamento |
-| --- | --- | --- |
-| Risolve il caso reale | Sì | No, senza `in:` e `out:` |
-| Chi decide l'ordine | L'utente o l'agente | Il criterio |
-| Lavoro con molti task | Un comando per spostamento | Un comando solo |
+## Ordinamento automatico
 
-**Proposta.** Partire dal riordino, con `--before` e `--after` anche in `add-task`. Aggiungere poi l'ordinamento per `files` se gli stream usano spesso `in:` e `out:`.
-
-## Test da scrivere dopo la conferma
-
-- Spostare un task con figli: i figli lo seguono.
-- `--before` e `--after` sul primo e sull'ultimo elemento.
-- Rifiutare un giorno chiuso, un numero fuori intervallo e uno spostamento tra padri diversi.
-- Ordinare due volte dà lo stesso risultato.
-- Ordinare per `files` con un ciclo dà errore e non modifica il file.
+L'ordinamento per `files` o per `status` non si fa per ora. Non resta in proposta.
 
 ## Cosa non si fa ora
 
-Il plugin non guadagna `move-task`, `sort-tasks`, `--before` o `--after`. `add-task` resta in coda. Per una lista già scritta, con gli script attuali, non c'è un riordino pulito.
+Il plugin non guadagna `move-task`, `sort-tasks`, `--before`, `--after` o `--at`. `add-task` resta in coda. Per una lista già scritta, con gli script attuali, il riordino passa dalla mano dell'utente, se la conferma sulla mano resta quella del 2026-12-19.

@@ -10,28 +10,29 @@
 
 `start-tracker` crea un giorno con i task detti, o con le checkbox copiate. `add-task` aggiunge task a un giorno che esiste già.
 
+Oggi `postpone-task` può già lasciare un giorno aperto senza checkbox. `find-open-days` elenca lo stream se c'è almeno un gattino. `close-day` su un giorno aperto senza checkbox chiude e non sposta nulla.
+
 ## Caso emerso
 
 Dopo `postpone-task` sull'ultimo task aperto, il giorno di destinazione può restare col gattino e senza checkbox. Nel caso di prova è un sabato.
 
 Il piano degli esiti dice che non è un failure state. L'utente può aggiungere task anche a un giorno col gattino e senza checkbox. Quel giorno equivale a un giorno col gattino in cui tutte le checkbox sono barrate.
 
-Quel comportamento non sta in `docs`. Lì ogni workday ha una o più checkbox.
+## Risposte del 2026-12-19
 
-## Proposta
+**Requisito.** Un giorno aperto senza checkbox, dopo `postpone-task` sull'ultimo task, è ammesso. Vedi [requisiti in ingresso](../requisiti.md).
 
-**Proposta.** Un giorno aperto può restare senza checkbox dopo che `postpone-task` ha tolto l'ultimo task. Non si chiude da solo. Non si considera un errore.
+**Requisito.** `find-open-days` non segnala quel giorno in modo diverso da un giorno aperto con lavoro. Il gattino è il discriminante.
 
-**Proposta.** L'utente può aggiungere task a quel giorno con `add-task`. Finché non lo fa, il giorno resta aperto e vuoto di lavoro.
+Il giorno resta aperto finché `close-day` non lo chiude, come un giorno aperto con tutte le checkbox barrate. L'utente può aggiungervi task.
 
-**Proposta.** Un giorno aperto con tutte le checkbox barrate resta aperto finché `close-day` non lo chiude. Il giorno senza checkbox si tratta allo stesso modo.
+## Cosa cambia quando si unisce in docs
 
-## Cosa cambia se si conferma
+- In `docs`, il requisito "ogni file di giornata ha una o più checkbox" va ristretto: vale alla creazione, e ammette l'eccezione dopo `postpone-task`.
+- `find-open-days` resta com'è: elenca gli stream con almeno un gattino.
 
-- In `docs`, il requisito "ogni file di giornata ha una o più checkbox" va ristretto: vale alla creazione, oppure ammette l'eccezione dopo `postpone-task`.
-- `find-open-days` elenca già gli stream con almeno un gattino. Un giorno aperto senza checkbox resterebbe visibile. Va detto se quella riga deve segnalare il giorno vuoto.
-- `close-day` su un giorno aperto senza checkbox oggi chiude e non sposta nulla. Va confermato che quel esito resta valido.
+Il plugin, su questo punto, già lascia il giorno aperto e già elenca il gattino. L'unione in `docs` aspetta che tutto il giro sia azionabile.
 
 ## Cosa non si fa ora
 
-Gli script non chiudono da soli un giorno rimasto senza checkbox. `docs` non viene riscritto. Il plugin non tratta il giorno vuoto come stato nuovo.
+Gli script non chiudono da soli un giorno rimasto senza checkbox. `docs` non viene riscritto.

@@ -12,22 +12,31 @@ Le skill e `references/workday-format.md` dicono di non modificare il workday a 
 
 ## Caso emerso
 
-Nel log di prova del 2026-12-18, due task del 18 risultano già barrati e nel log non c'è un `check-task`. Il piano degli esiti attribuisce il caso a un'attività manuale: l'utente può barrare le checkbox, e al limite l'agente deve chiedere.
+Nel log di prova del 2026-12-18, due task del 18 risultano già barrati e nel log non c'è un `check-task`. Il piano degli esiti attribuisce il caso a un'attività manuale.
 
-Quel comportamento non sta in `docs`. Lì lo script resta l'unico scrittore delle checkbox.
+## Risposte del 2026-12-19
 
-## Proposta
+**Requisito.** L'utente può barrare una checkbox a mano. Vedi [requisiti in ingresso](../requisiti.md).
 
-**Proposta.** L'utente può barrare una checkbox a mano sul file. L'agente non barra a mano. Se trova una checkbox già `- [x]` senza aver chiamato `check-task`, chiede all'utente e non la riapre da solo.
+**Requisito.** L'agente trova checkbox chiuse anche per altre attività. Questo è atteso.
 
-**Proposta.** Resta vero che l'agente passa da `check-task`. La mano dell'utente è un'eccezione, non un secondo scrittore per l'agente.
+**Requisito.** Se l'utente barra a mano la checkbox del lavoro in corso, l'agente lo rileva nel report finale e non si blocca.
 
-## Cosa cambia se si conferma
+**Requisito.** La mano dell'utente è un'eccezione. I conflitti sul task attuale sono un caso minimo.
 
-- In `docs`, il requisito "lo script è l'unico scrittore delle checkbox" va ristretto: unico scrittore per l'agente.
-- Nelle skill e in `references/workday-format.md` va detto che l'utente può barrare a mano, e che l'agente chiede se trova una checkbox già chiusa.
-- Il reminder in fondo al workday oggi dice `Change this file only through the tracker scripts.` Va deciso se quella frase resta così.
+**Requisito.** L'utente può aggiungere a mano una riga, per esempio `- [ ] lavare l'auto`, mentre l'agente fa un altro task.
+
+**Requisito.** Se l'utente riordina i task mentre l'agente ci sta lavorando, l'agente cerca di fare il lavoro migliore possibile.
+
+La domanda di questo giro chiedeva anche se l'agente deve chiedere quando trova una checkbox già chiusa. La risposta non ripete quella domanda. Dice di rilevare il caso nel report finale e di non bloccarsi.
+
+## Cosa resta da decidere
+
+- Se l'agente, davanti a una checkbox già chiusa sul lavoro in corso, chiede comunque qualcosa, oppure annota e basta.
+- Se l'agente resta l'unico che deve passare dagli script, mentre l'utente può modificare il file a mano.
+- Se il reminder `Change this file only through the tracker scripts.` resta così.
+- Quale testo di skill e di `references/workday-format.md` descrive la mano dell'utente.
 
 ## Cosa non si fa ora
 
-Le skill restano come sono: non si modifica il workday a mano. Lo script resta l'unico scrittore previsto dal plugin.
+Le skill restano come sono: l'agente non modifica il workday a mano. Lo script resta l'unico scrittore previsto dal plugin. `docs` non viene riscritto.
