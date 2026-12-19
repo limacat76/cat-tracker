@@ -1,0 +1,13 @@
+{
+  "name": "cat-tracker",
+  "owner": {
+    "name": "limacat76"
+  },
+  "plugins": [
+    {
+      "name": "cat-tracker",
+      "source": "./",
+      "description": "Lightweight work tracking with workday files, skills, and Python 3 scripts."
+    }
+  ]
+}
