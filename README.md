@@ -16,6 +16,27 @@ You can find how to use Cat-Tracker in [docs/usage.md](docs/usage.md), while the
 /plugin install cat-tracker --marketplace limacat76/cat-tracker
 ```
 
+## Installing from Grok Build
+
+This repository is already a plugin. Install it from GitHub:
+
+```text
+grok plugin install limacat76/cat-tracker --trust
+```
+
+Without `--trust`, Grok shows the source and stops. Skills stay inactive until you confirm.
+
+After the install, press `r` in the Plugins tab, or start a new session. The skills appear in the `/` menu, for example `/start-tracker` and `/add-task`. If a name is ambiguous, use the qualified form, for example `/cat-tracker:start-tracker`.
+
+Python 3 must already be present. The plugin copies files and scripts.
+
+A marketplace is optional for a single plugin. Grok reads `.claude-plugin/marketplace.json`. To add the catalog and install by name:
+
+```text
+grok plugin marketplace add limacat76/cat-tracker
+grok plugin install cat-tracker --trust
+```
+
 ## Skills
 
 - `setup-cat-tracker` writes the working-day setup.
