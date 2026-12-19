@@ -2,7 +2,9 @@
 
 ## Requisiti
 
-**Requisito.** Ogni file di workday ha una o più checkbox con i file in todo.
+**Requisito.** Alla creazione, ogni file di workday ha una o più checkbox con i file in todo.
+
+**Requisito.** Dopo che `postpone-task` ha tolto l'ultimo task, un giorno aperto può restare senza checkbox.
 
 **Requisito.** Le checkbox possono essere ad albero, anche a più livelli.
 
@@ -110,6 +112,8 @@ Risultato atteso:
 
 La skill utente è `/add-task`. Vedi [skill e script](skill-and-scripts.md).
 
+Senza `--at`, `add-task` aggiunge in coda. `--at <n>` inserisce in posizione 1-based tra i fratelli: primo livello, oppure figli di `--parent`. Più `--text` con `--at` entrano in quell'ordine a partire da `--at`. `--at` fuori intervallo si rifiuta. `--at` uguale al numero di fratelli più uno equivale alla coda. Non c'è uno script che sposta un task già scritto. Per una lista già scritta, l'utente riordina a mano.
+
 ## Albero
 
 Ogni livello si indenta con due spazi.
@@ -134,7 +138,7 @@ Quando esegue un task, l'agente legge:
 - i file elencati in `in:` su quella riga, o sugli step che sta eseguendo
 - `references/workday-format.md` nella skill, se il reminder o la skill lo chiedono
 
-Non legge `future-activities.md` né `future-activities/` durante il lavoro corrente. Non legge i file `out:` di altri task, salvo che quella riga li elenchi come `in:`. Non scrive sul workday. Per barrare una checkbox chiama lo script. Vedi [skill e script](skill-and-scripts.md).
+Non legge `future-activities.md` né `future-activities/` durante il lavoro corrente. Non legge i file `out:` di altri task, salvo che quella riga li elenchi come `in:`. L'agente non scrive sul workday a mano. Per barrare una checkbox chiama lo script. L'utente può barrare, aggiungere o riordinare a mano. Se trova già chiusa la checkbox del lavoro in corso, l'agente lo annota nel report finale e non chiede. Se la lista è stata riordinata a mano, rilegge i numeri e cerca di fare il lavoro migliore possibile. Vedi [skill e script](skill-and-scripts.md).
 
 ## Cosa non entra nel workday
 

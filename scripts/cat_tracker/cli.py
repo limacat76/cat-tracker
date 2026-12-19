@@ -36,6 +36,7 @@ def parse_task_groups(
     if require_workday:
         parser.add_argument("--workday", required=True)
         parser.add_argument("--parent", type=int)
+        parser.add_argument("--at", type=int)
     else:
         parser.add_argument("--context", required=True)
         parser.add_argument("--day")
@@ -117,7 +118,7 @@ def postpone_task_main(argv: list[str] | None = None) -> int:
 def add_task_main(argv: list[str] | None = None) -> int:
     def handler() -> str:
         args, texts, groups = parse_task_groups(argv, require_workday=True)
-        return add_task(args.workday, texts, groups, args.parent)
+        return add_task(args.workday, texts, groups, args.parent, args.at)
 
     return run(handler)
 

@@ -355,6 +355,151 @@ class PluginTests(unittest.TestCase):
         )
         self.assertIn("re-read the numbered checkbox list", add_task)
         self.assertIn("re-read the numbered checkbox list", postpone)
+        self.assertIn("--at <n>", add_task)
+
+    def test_add_task_at_inserts_among_siblings(self) -> None:
+        stream = self.tmp / "insert"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "first",
+            "--text",
+            "third",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        workday = stream / "2026-12-18.md"
+        inserted = run_script(
+            "add-task",
+            "--workday",
+            str(workday),
+            "--text",
+            "second",
+            "--at",
+            "2",
+            env=self.env,
+        )
+        self.assertEqual(inserted.returncode, 0, inserted.stderr)
+        lines = [
+            line
+            for line in workday.read_text(encoding="utf-8").splitlines()
+            if line.startswith("- [")
+        ]
+        self.assertEqual(lines, ["- [ ] first", "- [ ] second", "- [ ] third"])
+
+    def test_add_task_at_inserts_under_parent(self) -> None:
+        stream = self.tmp / "tree"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-19",
+            "--text",
+            "launch later",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        workday = stream / "2026-12-19.md"
+        parented = run_script(
+            "add-task",
+            "--workday",
+            str(workday),
+            "--parent",
+            "1",
+            "--text",
+            "launch",
+            env=self.env,
+        )
+        self.assertEqual(parented.returncode, 0, parented.stderr)
+        inserted = run_script(
+            "add-task",
+            "--workday",
+            str(workday),
+            "--parent",
+            "1",
+            "--text",
+            "build",
+            "--text",
+            "burn cd",
+            "--at",
+            "1",
+            env=self.env,
+        )
+        self.assertEqual(inserted.returncode, 0, inserted.stderr)
+        text = workday.read_text(encoding="utf-8")
+        self.assertIn("- [ ] launch later\n  - [ ] build\n  - [ ] burn cd\n  - [ ] launch\n", text)
+
+    def test_add_task_without_at_still_appends(self) -> None:
+        stream = self.copy_example("JIRA-910623")
+        workday = stream / "2026-12-18.md"
+        result = run_script(
+            "add-task",
+            "--workday",
+            str(workday),
+            "--text",
+            "tail task",
+            env=self.env,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = [
+            line
+            for line in workday.read_text(encoding="utf-8").splitlines()
+            if line.startswith("- [")
+        ]
+        self.assertTrue(lines[-1].startswith("- [ ] tail task"))
+
+    def test_add_task_at_out_of_range_leaves_file(self) -> None:
+        stream = self.copy_example("JIRA-910623")
+        workday = stream / "2026-12-18.md"
+        before = workday.read_text(encoding="utf-8")
+        result = run_script(
+            "add-task",
+            "--workday",
+            str(workday),
+            "--text",
+            "nope",
+            "--at",
+            "9",
+            env=self.env,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(workday.read_text(encoding="utf-8"), before)
+
+    def test_postpone_last_task_leaves_open_day_without_checkboxes(self) -> None:
+        stream = self.tmp / "empty-open"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-19",
+            "--text",
+            "only task",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        postponed = run_script(
+            "postpone-task",
+            "--context",
+            str(stream),
+            "--from",
+            "2026-12-19",
+            "--task",
+            "1",
+            env=self.env,
+        )
+        self.assertEqual(postponed.returncode, 0, postponed.stderr)
+        text = (stream / "2026-12-19.md").read_text(encoding="utf-8")
+        self.assertIn("😺", text.splitlines()[0])
+        self.assertNotIn("- [ ]", text)
+        listed = run_script("find-open-days", "--path", str(self.tmp), env=self.env)
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertIn("empty-open", listed.stdout)
 
 
 if __name__ == "__main__":

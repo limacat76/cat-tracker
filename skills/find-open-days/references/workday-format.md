@@ -49,6 +49,6 @@ Do not read `future-activities.md` or `future-activities/` during current work. 
 
 ## What to write
 
-Write results only to the `out:` files. If a task has no `out:`, propose a file name and add it with the plugin script `scripts/add-out`. Check a finished checkbox with `scripts/check-task`. `--task` is the 1-based checkbox number in file order. Re-read that numbered list before `check-task` or `add-out`. `check-task` prints the number and the task text. Stay in the working directory and call scripts by path. Do not edit the workday by hand.
+Write results only to the `out:` files. If a task has no `out:`, propose a file name and add it with the plugin script `scripts/add-out`. Check a finished checkbox with `scripts/check-task`. `--task` is the 1-based checkbox number in file order. Re-read that numbered list before `check-task` or `add-out`. `check-task` prints the number and the task text. Stay in the working directory and call scripts by path. The agent does not edit the workday by hand. The user may check, add, or reorder by hand. If the current task is already checked, note that in the final report and do not ask. If the list was reordered, re-read the numbers and do the best possible work.
 
 If an `in:` file is missing, leave the checkbox open. Write the problem in the observations `out:` file when the line names one. Do not write the error on the workday.

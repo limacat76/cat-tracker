@@ -285,6 +285,7 @@ def add_task(
     texts: list[str],
     groups: list[tuple[list[str], list[str]]],
     parent: int | None = None,
+    at: int | None = None,
 ) -> str:
     path = Path(workday_file)
     if not path.is_file():
@@ -296,9 +297,16 @@ def add_task(
     for text, (ins, outs) in zip(texts, groups, strict=True):
         created.append(Task(status="open", text=text, ins=ins, outs=outs))
     if parent is None:
-        workday.tasks.extend(created)
+        siblings = workday.tasks
     else:
-        task_by_number(workday, parent).children.extend(created)
+        siblings = task_by_number(workday, parent).children
+    if at is None:
+        siblings.extend(created)
+    else:
+        if at < 1 or at > len(siblings) + 1:
+            raise TrackerError(f"--at {at} is out of range")
+        for offset, task in enumerate(created):
+            siblings.insert(at - 1 + offset, task)
     write_workday(path, workday)
     return f"added {len(created)} task(s)"
 

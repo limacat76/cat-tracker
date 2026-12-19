@@ -21,7 +21,7 @@ I punti da rivedere insieme stanno in [domande aperte](../domande-aperte.md).
 
 Ogni stream è una directory `<slug-contesto>/`. Dentro stanno le giornate e i file del lavoro. Il setup dei giorni lavorativi è dell'utente, fuori da quello stream.
 
-Un agente che esegue un task legge la riga di quel task, il reminder in fondo al workday, e i file che la riga nomina. Il formato completo sta in `references/workday-format.md` nella skill. Scrive gli esiti nei file di output. Sul workday non scrive a mano. Passa da uno script.
+Un agente che esegue un task legge la riga di quel task, il reminder in fondo al workday, e i file che la riga nomina. Il formato completo sta in `references/workday-format.md` nella skill. Scrive gli esiti nei file di output. Sul workday l'agente non scrive a mano. Passa da uno script. L'utente può barrare, aggiungere o riordinare a mano. È un'eccezione.
 
 Skill, comandi e parametri sono in inglese.
 
@@ -40,4 +40,4 @@ Due forme restano scartate:
 
 **Requisito.** Si sposta più lavoro possibile verso lo scripting. La documentazione segnala Python 3 come prerequisito.
 
-**Requisito.** Lo script è l'unico scrittore delle checkbox, della headline, del reminder in fondo al workday, di `future-activities.md` e dei file in `future-activities/`. L'agente può ancora creare o aggiornare i file `out:` del task, perché quelli sono gli esiti del lavoro.
+**Requisito.** Per l'agente, lo script è l'unico scrittore delle checkbox, della headline, del reminder in fondo al workday, di `future-activities.md` e dei file in `future-activities/`. L'agente può ancora creare o aggiornare i file `out:` del task, perché quelli sono gli esiti del lavoro. L'utente può modificare il workday a mano. È un'eccezione.

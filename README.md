@@ -24,6 +24,7 @@ Stay in the working directory. Call each script by path. Do not change into a sk
 ```text
 python3 scripts/start-tracker --context JIRA-910623 --day 2026-12-18 --text "review bozza.md" --out bozza.md
 python3 scripts/add-task --workday JIRA-910623/2026-12-18.md --text "next task"
+python3 scripts/add-task --workday JIRA-910623/2026-12-18.md --text "build first" --parent 1 --at 4
 python3 scripts/close-day --context JIRA-910623 --day 2026-12-18
 python3 scripts/find-open-days --path .
 python3 scripts/merge-days --context JIRA-910623

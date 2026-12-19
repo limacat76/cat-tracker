@@ -25,7 +25,7 @@ find-open-days --path /path/to/streams
 
 ## Cosa elenca
 
-Elenca tutti gli stream che hanno almeno un gattino. Non elenca gli stream tutti chiusi.
+Elenca tutti gli stream che hanno almeno un gattino. Non elenca gli stream tutti chiusi. Un giorno aperto senza checkbox resta un gattino e compare come gli altri.
 
 **Proposta.** Una riga per stream. Se uno stream ha più giorni aperti, la riga dello stream basta, e la skill può aggiungere le date.
 

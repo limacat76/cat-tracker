@@ -33,6 +33,10 @@ add-task --workday JIRA-910623/2026-12-18.md --text "La discesa dei cavoli in sa
 
 `add-task` accetta uno o più task nello stesso lancio.
 
+Senza `--at`, aggiunge in coda: alla fine della giornata, oppure alla fine dei figli con `--parent`. `--at <n>` inserisce in posizione 1-based tra i fratelli. Senza `--parent`, i fratelli sono il primo livello. Con `--parent`, i fratelli sono i figli di quel padre. Più `--text` con `--at` entrano in ordine a partire da `--at`. `--at` fuori intervallo si rifiuta e non modifica il file. `--at` uguale al numero di fratelli più uno equivale alla coda.
+
+Non c'è uno script che sposta un task già scritto. Non c'è un ordinamento automatico per file o per stato. Per una lista già scritta, l'utente riordina a mano.
+
 ## start-tracker
 
 ```text
@@ -76,7 +80,9 @@ Questi due progetti non usano Python come runtime principale degli script. La sc
 
 L'agente, finito un task, barra la checkbox tramite script. Non scrive altro sul workday. Non modifica il reminder in fondo.
 
-Barrare, aggiungere `out:`, aggiungere un task, spostare, rinviare, chiudere il giorno, unire più gattini, cambiare l'icona della headline e scrivere il reminder passano dallo script. L'agente può scrivere i file `out:` del task, perché sono il prodotto del lavoro.
+Barrare, aggiungere `out:`, aggiungere un task, rinviare, chiudere il giorno, unire più gattini, cambiare l'icona della headline e scrivere il reminder passano dallo script. L'agente può scrivere i file `out:` del task, perché sono il prodotto del lavoro.
+
+L'utente può barrare, aggiungere o riordinare a mano. È un'eccezione. L'agente resta l'unico che deve passare dagli script. Se l'utente barra a mano la checkbox del lavoro in corso, l'agente lo annota nel report finale e non chiede. Se l'utente riordina mentre l'agente lavora, l'agente rilegge la lista e cerca di fare il lavoro migliore possibile.
 
 ## Reminder in fondo al workday
 

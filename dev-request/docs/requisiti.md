@@ -32,7 +32,9 @@ Dopo la headline vengono le checkbox. In fondo al file sta un reminder corto per
 
 Il gattino marca un giorno aperto. La stellina marca un giorno chiuso.
 
-Ogni file di giornata ha una o più checkbox con i file in todo.
+Alla creazione, ogni file di giornata ha una o più checkbox con i file in todo.
+
+Dopo che `postpone-task` ha tolto l'ultimo task, un giorno aperto può restare senza checkbox. Non è un failure state. Quel giorno equivale a un giorno aperto con tutte le checkbox barrate. L'utente può aggiungervi task.
 
 Le checkbox possono essere ad albero, anche a più livelli.
 
@@ -72,6 +74,8 @@ Le skill utente sono `setup-cat-tracker`, `find-open-days`, `close-day`, `postpo
 
 Gli agenti scrivono sul tracker tramite script. Il runtime è Python 3. La documentazione lo segnala come prerequisito.
 
+L'utente può barrare, aggiungere o riordinare a mano. È un'eccezione. L'agente resta l'unico che deve passare dagli script. Se l'utente barra a mano la checkbox del lavoro in corso, l'agente lo annota nel report finale e non chiede. Se l'utente riordina i task mentre l'agente ci sta lavorando, l'agente cerca di fare il lavoro migliore possibile.
+
 ## Attività future
 
 Il lavoro che non entra nello stream corrente va in `future-activities.md` e in `<slug-contesto>/future-activities/`. Il file sta in quello stream. Il destinatario è un lavoro futuro fuori da quello stream.
@@ -95,6 +99,8 @@ Uno stream può avere più giorni col gattino. Il merge sposta solo le checkbox 
 Esiste `find-open-days`. Cerca, sotto una directory radice, gli stream che hanno almeno un gattino. Esiste anche come skill che wrappa il comando.
 
 Senza path, cerca nella directory corrente.
+
+Un giorno aperto senza checkbox resta un gattino. `find-open-days` non lo segnala in modo diverso. Il gattino è il discriminante.
 
 ## Giorni lavorativi
 

@@ -62,6 +62,8 @@ Lo script:
 2. Aggiunge la voce in `future-activities.md`.
 3. Toglie la checkbox dal workday, se il rinvio parte da una checkbox.
 
+Se quel rinvio toglie l'ultimo task, il giorno può restare aperto e senza checkbox. Non si chiude da solo.
+
 L'agente non modifica a mano `future-activities.md`. Passa da `postpone-task`.
 
 ## Ripresa
