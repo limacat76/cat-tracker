@@ -28,7 +28,7 @@ Without `--trust`, Grok shows the source and stops. Skills stay inactive until y
 
 After the install, press `r` in the Plugins tab, or start a new session. The skills appear in the `/` menu, for example `/start-tracker` and `/add-task`. If a name is ambiguous, use the qualified form, for example `/cat-tracker:start-tracker`.
 
-Python 3 must already be present. The plugin copies files and scripts.
+Python 3 must already be present. The plugin copies both files and scripts.
 
 A marketplace is optional for a single plugin. Grok reads `.claude-plugin/marketplace.json`. To add the catalog and install by name:
 
