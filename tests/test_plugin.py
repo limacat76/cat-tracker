@@ -356,6 +356,18 @@ class PluginTests(unittest.TestCase):
         self.assertIn("re-read the numbered checkbox list", add_task)
         self.assertIn("re-read the numbered checkbox list", postpone)
         self.assertIn("--at <n>", add_task)
+        self.assertIn("scripts/move-task", add_task)
+        for skill in (
+            "start-tracker",
+            "add-task",
+            "postpone-task",
+            "find-open-days",
+            "close-day",
+        ):
+            fmt = (
+                ROOT / "skills" / skill / "references" / "workday-format.md"
+            ).read_text(encoding="utf-8")
+            self.assertIn("scripts/move-task", fmt)
 
     def test_add_task_at_inserts_among_siblings(self) -> None:
         stream = self.tmp / "insert"
@@ -465,6 +477,208 @@ class PluginTests(unittest.TestCase):
             "nope",
             "--at",
             "9",
+            env=self.env,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(workday.read_text(encoding="utf-8"), before)
+
+    def test_move_task_reorders_top_level(self) -> None:
+        stream = self.tmp / "reorder"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "first",
+            "--text",
+            "second",
+            "--text",
+            "third",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        workday = stream / "2026-12-18.md"
+        moved = run_script(
+            "move-task",
+            "--workday",
+            str(workday),
+            "--task",
+            "3",
+            "--at",
+            "1",
+            env=self.env,
+        )
+        self.assertEqual(moved.returncode, 0, moved.stderr)
+        self.assertIn("moved task 3: third", moved.stdout)
+        lines = [
+            line
+            for line in workday.read_text(encoding="utf-8").splitlines()
+            if line.startswith("- [")
+        ]
+        self.assertEqual(lines, ["- [ ] third", "- [ ] first", "- [ ] second"])
+
+    def test_move_task_inserts_under_parent(self) -> None:
+        stream = self.tmp / "reparent"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-19",
+            "--text",
+            "launch later",
+            "--text",
+            "build",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        workday = stream / "2026-12-19.md"
+        moved = run_script(
+            "move-task",
+            "--workday",
+            str(workday),
+            "--task",
+            "2",
+            "--parent",
+            "1",
+            "--at",
+            "1",
+            env=self.env,
+        )
+        self.assertEqual(moved.returncode, 0, moved.stderr)
+        text = workday.read_text(encoding="utf-8")
+        self.assertIn("- [ ] launch later\n  - [ ] build\n", text)
+        self.assertNotIn("- [ ] build\n- [ ]", text)
+
+    def test_move_task_keeps_children_with_parent(self) -> None:
+        stream = self.tmp / "subtree"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "write chapter",
+            "--text",
+            "review",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        workday = stream / "2026-12-18.md"
+        child = run_script(
+            "add-task",
+            "--workday",
+            str(workday),
+            "--parent",
+            "1",
+            "--text",
+            "collect sources",
+            env=self.env,
+        )
+        self.assertEqual(child.returncode, 0, child.stderr)
+        moved = run_script(
+            "move-task",
+            "--workday",
+            str(workday),
+            "--task",
+            "1",
+            "--at",
+            "2",
+            env=self.env,
+        )
+        self.assertEqual(moved.returncode, 0, moved.stderr)
+        text = workday.read_text(encoding="utf-8")
+        self.assertIn(
+            "- [ ] review\n- [ ] write chapter\n  - [ ] collect sources\n",
+            text,
+        )
+
+    def test_move_task_without_at_appends(self) -> None:
+        stream = self.tmp / "append-move"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "first",
+            "--text",
+            "second",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        workday = stream / "2026-12-18.md"
+        moved = run_script(
+            "move-task",
+            "--workday",
+            str(workday),
+            "--task",
+            "1",
+            env=self.env,
+        )
+        self.assertEqual(moved.returncode, 0, moved.stderr)
+        lines = [
+            line
+            for line in workday.read_text(encoding="utf-8").splitlines()
+            if line.startswith("- [")
+        ]
+        self.assertEqual(lines, ["- [ ] second", "- [ ] first"])
+
+    def test_move_task_out_of_range_leaves_file(self) -> None:
+        stream = self.copy_example("JIRA-910623")
+        workday = stream / "2026-12-18.md"
+        before = workday.read_text(encoding="utf-8")
+        result = run_script(
+            "move-task",
+            "--workday",
+            str(workday),
+            "--task",
+            "1",
+            "--at",
+            "9",
+            env=self.env,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(workday.read_text(encoding="utf-8"), before)
+
+    def test_move_task_refuses_move_under_own_child(self) -> None:
+        stream = self.tmp / "cycle"
+        created = run_script(
+            "start-tracker",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "parent",
+            env=self.env,
+        )
+        self.assertEqual(created.returncode, 0, created.stderr)
+        workday = stream / "2026-12-18.md"
+        child = run_script(
+            "add-task",
+            "--workday",
+            str(workday),
+            "--parent",
+            "1",
+            "--text",
+            "child",
+            env=self.env,
+        )
+        self.assertEqual(child.returncode, 0, child.stderr)
+        before = workday.read_text(encoding="utf-8")
+        result = run_script(
+            "move-task",
+            "--workday",
+            str(workday),
+            "--task",
+            "1",
+            "--parent",
+            "2",
             env=self.env,
         )
         self.assertNotEqual(result.returncode, 0)

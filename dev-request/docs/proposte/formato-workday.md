@@ -112,7 +112,9 @@ Risultato atteso:
 
 La skill utente è `/add-task`. Vedi [skill e script](skill-and-scripts.md).
 
-Senza `--at`, `add-task` aggiunge in coda. `--at <n>` inserisce in posizione 1-based tra i fratelli: primo livello, oppure figli di `--parent`. Più `--text` con `--at` entrano in quell'ordine a partire da `--at`. `--at` fuori intervallo si rifiuta. `--at` uguale al numero di fratelli più uno equivale alla coda. Non c'è uno script che sposta un task già scritto. Per una lista già scritta, l'utente riordina a mano.
+Senza `--at`, `add-task` aggiunge in coda. `--at <n>` inserisce in posizione 1-based tra i fratelli: primo livello, oppure figli di `--parent`. Più `--text` con `--at` entrano in quell'ordine a partire da `--at`. `--at` fuori intervallo si rifiuta. `--at` uguale al numero di fratelli più uno equivale alla coda.
+
+`move-task` sposta un task già scritto. Non è una skill utente. `--task` è il numero 1-based in ordine di file. `--at` e `--parent` usano lo stesso modello di `add-task`. Senza `--parent`, la destinazione è il primo livello. Con `--parent`, la destinazione sono i figli di quel padre. Lo script toglie il task, poi `--at` vale sulla lista dei fratelli di destinazione. Senza `--at`, il task va in coda a quei fratelli. I figli si spostano col task. `--at` fuori intervallo si rifiuta. Un task non può finire sotto se stesso o sotto un proprio discendente.
 
 ## Albero
 
@@ -138,7 +140,7 @@ Quando esegue un task, l'agente legge:
 - i file elencati in `in:` su quella riga, o sugli step che sta eseguendo
 - `references/workday-format.md` nella skill, se il reminder o la skill lo chiedono
 
-Non legge `future-activities.md` né `future-activities/` durante il lavoro corrente. Non legge i file `out:` di altri task, salvo che quella riga li elenchi come `in:`. L'agente non scrive sul workday a mano. Per barrare una checkbox chiama lo script. L'utente può barrare, aggiungere o riordinare a mano. Se trova già chiusa la checkbox del lavoro in corso, l'agente lo annota nel report finale e non chiede. Se la lista è stata riordinata a mano, rilegge i numeri e cerca di fare il lavoro migliore possibile. Vedi [skill e script](skill-and-scripts.md).
+Non legge `future-activities.md` né `future-activities/` durante il lavoro corrente. Non legge i file `out:` di altri task, salvo che quella riga li elenchi come `in:`. L'agente non scrive sul workday a mano. Per barrare una checkbox chiama lo script. Per spostare un task già scritto chiama `move-task`. L'utente può barrare, aggiungere o riordinare a mano. Se trova già chiusa la checkbox del lavoro in corso, l'agente lo annota nel report finale e non chiede. Se l'utente ha riordinato la lista a mano, rilegge i numeri e cerca di fare il lavoro migliore possibile. Vedi [skill e script](skill-and-scripts.md).
 
 ## Cosa non entra nel workday
 

@@ -21,6 +21,7 @@ from .workday import (
     Task,
     Workday,
     already_present,
+    contains_task,
     list_workdays,
     parse_workday,
     remove_task,
@@ -296,19 +297,46 @@ def add_task(
     created = []
     for text, (ins, outs) in zip(texts, groups, strict=True):
         created.append(Task(status="open", text=text, ins=ins, outs=outs))
-    if parent is None:
-        siblings = workday.tasks
-    else:
-        siblings = task_by_number(workday, parent).children
-    if at is None:
-        siblings.extend(created)
-    else:
-        if at < 1 or at > len(siblings) + 1:
-            raise TrackerError(f"--at {at} is out of range")
-        for offset, task in enumerate(created):
-            siblings.insert(at - 1 + offset, task)
+    insert_among_siblings(sibling_list(workday, parent), created, at)
     write_workday(path, workday)
     return f"added {len(created)} task(s)"
+
+
+def sibling_list(workday: Workday, parent: int | None) -> list[Task]:
+    if parent is None:
+        return workday.tasks
+    return task_by_number(workday, parent).children
+
+
+def insert_among_siblings(siblings: list[Task], tasks: list[Task], at: int | None) -> None:
+    if at is None:
+        siblings.extend(tasks)
+        return
+    if at < 1 or at > len(siblings) + 1:
+        raise TrackerError(f"--at {at} is out of range")
+    for offset, task in enumerate(tasks):
+        siblings.insert(at - 1 + offset, task)
+
+
+def move_task(
+    workday_file: str,
+    task_number: int,
+    parent: int | None = None,
+    at: int | None = None,
+) -> str:
+    path = Path(workday_file)
+    if not path.is_file():
+        raise TrackerError(f"missing workday {path}")
+    workday = parse_workday(path)
+    task = task_by_number(workday, task_number)
+    dest_parent = None if parent is None else task_by_number(workday, parent)
+    if dest_parent is not None and contains_task(task, dest_parent):
+        raise TrackerError("cannot move a task under itself")
+    remove_task(workday, task)
+    siblings = workday.tasks if dest_parent is None else dest_parent.children
+    insert_among_siblings(siblings, [task], at)
+    write_workday(path, workday)
+    return f"moved task {task_number}: {task.text}"
 
 
 def check_task(workday_file: str, task_number: int) -> str:

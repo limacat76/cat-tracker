@@ -25,7 +25,7 @@ Ogni skill chiama lo script per i passi deterministici. `SKILL.md` resta corto. 
 
 ## Script
 
-Gli script fanno i passi deterministici: creare il tracker, aggiungere un task, barrare una checkbox, aggiungere `out:`, chiudere il giorno, unire più gattini, rinviare, cercare i gattini, aggiornare la headline, scrivere il reminder in fondo al workday.
+Gli script fanno i passi deterministici: creare il tracker, aggiungere un task, spostare un task già scritto, barrare una checkbox, aggiungere `out:`, chiudere il giorno, unire più gattini, rinviare, cercare i gattini, aggiornare la headline, scrivere il reminder in fondo al workday.
 
 ```text
 add-task --workday JIRA-910623/2026-12-18.md --text "La discesa dei cavoli in salita" --in discesa.md --out cavoli.md strada.md
@@ -35,7 +35,13 @@ add-task --workday JIRA-910623/2026-12-18.md --text "La discesa dei cavoli in sa
 
 Senza `--at`, aggiunge in coda: alla fine della giornata, oppure alla fine dei figli con `--parent`. `--at <n>` inserisce in posizione 1-based tra i fratelli. Senza `--parent`, i fratelli sono il primo livello. Con `--parent`, i fratelli sono i figli di quel padre. Più `--text` con `--at` entrano in ordine a partire da `--at`. `--at` fuori intervallo si rifiuta e non modifica il file. `--at` uguale al numero di fratelli più uno equivale alla coda.
 
-Non c'è uno script che sposta un task già scritto. Non c'è un ordinamento automatico per file o per stato. Per una lista già scritta, l'utente riordina a mano.
+`move-task` sposta un task già scritto. Non è una skill utente. `--task` è il numero 1-based in ordine di file, come `check-task`. `--at` e `--parent` usano lo stesso modello di `add-task`. Senza `--parent`, la destinazione è il primo livello. Con `--parent`, la destinazione sono i figli di quel padre. Lo script toglie il task, poi `--at` vale sulla lista dei fratelli di destinazione. Senza `--at`, il task va in coda a quei fratelli. I figli si spostano col task. `--at` fuori intervallo si rifiuta e non modifica il file. Un task non può finire sotto se stesso o sotto un proprio discendente.
+
+```text
+move-task --workday JIRA-910623/2026-12-18.md --task 3 --at 1
+```
+
+Non c'è un ordinamento automatico per file o per stato.
 
 ## start-tracker
 
@@ -80,9 +86,9 @@ Questi due progetti non usano Python come runtime principale degli script. La sc
 
 L'agente, finito un task, barra la checkbox tramite script. Non scrive altro sul workday. Non modifica il reminder in fondo.
 
-Barrare, aggiungere `out:`, aggiungere un task, rinviare, chiudere il giorno, unire più gattini, cambiare l'icona della headline e scrivere il reminder passano dallo script. L'agente può scrivere i file `out:` del task, perché sono il prodotto del lavoro.
+Barrare, aggiungere `out:`, aggiungere un task, spostare un task, rinviare, chiudere il giorno, unire più gattini, cambiare l'icona della headline e scrivere il reminder passano dallo script. L'agente può scrivere i file `out:` del task, perché sono il prodotto del lavoro.
 
-L'utente può barrare, aggiungere o riordinare a mano. È un'eccezione. L'agente resta l'unico che deve passare dagli script. Se l'utente barra a mano la checkbox del lavoro in corso, l'agente lo annota nel report finale e non chiede. Se l'utente riordina mentre l'agente lavora, l'agente rilegge la lista e cerca di fare il lavoro migliore possibile.
+L'utente può barrare, aggiungere o riordinare a mano. È un'eccezione. L'agente resta l'unico che deve passare dagli script. Per spostare un task già scritto, l'agente chiama `move-task`. Non lascia lo spostamento all'utente. Se l'utente barra a mano la checkbox del lavoro in corso, l'agente lo annota nel report finale e non chiede. Se l'utente riordina mentre l'agente lavora, l'agente rilegge la lista e cerca di fare il lavoro migliore possibile.
 
 ## Reminder in fondo al workday
 

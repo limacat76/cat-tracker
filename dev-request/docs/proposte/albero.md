@@ -23,6 +23,8 @@ Ogni livello si indenta con due spazi.
   - [ ] stendere la bozza in: `fonti.md` out: `capitolo.md`
 ```
 
+`move-task` sposta un nodo con i suoi figli. Non è una skill utente. Vedi [skill e script](skill-and-scripts.md).
+
 ## Regola ricorsiva
 
 Le regole sul primo livello valgono a ogni nodo che ha figli.

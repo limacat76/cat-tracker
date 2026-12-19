@@ -11,6 +11,7 @@ from .ops import (
     close_day,
     find_open_days,
     merge_days,
+    move_task,
     postpone_task,
     start_tracker,
     write_setup,
@@ -129,6 +130,16 @@ def start_tracker_main(argv: list[str] | None = None) -> int:
         return start_tracker(args.context, args.day, args.source, texts, groups)
 
     return run(handler)
+
+
+def move_task_main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="move-task")
+    parser.add_argument("--workday", required=True)
+    parser.add_argument("--task", type=int, required=True)
+    parser.add_argument("--parent", type=int)
+    parser.add_argument("--at", type=int)
+    args = parser.parse_args(argv)
+    return run(lambda: move_task(args.workday, args.task, args.parent, args.at))
 
 
 def check_task_main(argv: list[str] | None = None) -> int:

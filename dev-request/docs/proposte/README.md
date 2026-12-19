@@ -21,11 +21,13 @@ I punti da rivedere insieme stanno in [domande aperte](../domande-aperte.md).
 
 Ogni stream è una directory `<slug-contesto>/`. Dentro stanno le giornate e i file del lavoro. Il setup dei giorni lavorativi è dell'utente, fuori da quello stream.
 
-Un agente che esegue un task legge la riga di quel task, il reminder in fondo al workday, e i file che la riga nomina. Il formato completo sta in `references/workday-format.md` nella skill. Scrive gli esiti nei file di output. Sul workday l'agente non scrive a mano. Passa da uno script. L'utente può barrare, aggiungere o riordinare a mano. È un'eccezione.
+Un agente che esegue un task legge la riga di quel task, il reminder in fondo al workday, e i file che la riga nomina. Il formato completo sta in `references/workday-format.md` nella skill. Scrive gli esiti nei file di output. Sul workday l'agente non scrive a mano. Passa da uno script. Per spostare un task già scritto chiama `move-task`. L'utente può barrare, aggiungere o riordinare a mano. È un'eccezione.
 
 Skill, comandi e parametri sono in inglese.
 
 Le skill utente sono `setup-cat-tracker`, `find-open-days`, `close-day`, `postpone-task`, `add-task` e `start-tracker`.
+
+`move-task`, `merge-days`, `check-task` e `add-out` sono script. Non sono skill utente.
 
 Le skill seguono la [progressive disclosure](progressive-disclosure.md).
 

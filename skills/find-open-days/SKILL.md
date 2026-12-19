@@ -16,7 +16,7 @@ Stay in the working directory. Call the script by its path under this skill dire
 3. If a line has more than one date, that stream has several open days. Suggest `merge-days` for that stream. Do not merge until the user says yes.
 4. After yes, run `python3 <this skill directory>/../../scripts/merge-days --context <stream>`.
 
-The search script only lists. It does not close days.
+The search script only lists. It does not close days. To move a written task, call `scripts/move-task`. Do not leave that move to the user.
 
 ## Further reading
 

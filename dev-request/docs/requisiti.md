@@ -70,11 +70,13 @@ Ci sono due livelli. Le skill le chiama l'utente. Gli script automatizzano il la
 
 Le skill utente sono `setup-cat-tracker`, `find-open-days`, `close-day`, `postpone-task`, `add-task` e `start-tracker`.
 
+`move-task`, `merge-days`, `check-task` e `add-out` sono script. Non sono skill utente.
+
 `start-tracker` è una skill di scaffolding. Crea un solo giorno, oggi o la data scelta. Se copia da un altro stream, ripropone gli step di intento di tutte le giornate, anche chiuse. Copia le checkbox. Non copia i file.
 
 Gli agenti scrivono sul tracker tramite script. Il runtime è Python 3. La documentazione lo segnala come prerequisito.
 
-L'utente può barrare, aggiungere o riordinare a mano. È un'eccezione. L'agente resta l'unico che deve passare dagli script. Se l'utente barra a mano la checkbox del lavoro in corso, l'agente lo annota nel report finale e non chiede. Se l'utente riordina i task mentre l'agente ci sta lavorando, l'agente cerca di fare il lavoro migliore possibile.
+L'utente può barrare, aggiungere o riordinare a mano. È un'eccezione. L'agente resta l'unico che deve passare dagli script. Per spostare un task già scritto, l'agente chiama `move-task`. Se l'utente barra a mano la checkbox del lavoro in corso, l'agente lo annota nel report finale e non chiede. Se l'utente riordina i task mentre l'agente ci sta lavorando, l'agente cerca di fare il lavoro migliore possibile.
 
 ## Attività future
 

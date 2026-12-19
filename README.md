@@ -15,7 +15,7 @@ Design notes stay in [dev-request](dev-request/README.md).
 - `add-task` adds tasks to a workday.
 - `start-tracker` creates a stream with one workday.
 
-`merge-days`, `check-task`, and `add-out` are scripts. They are not user skills.
+`merge-days`, `check-task`, `add-out`, and `move-task` are scripts. They are not user skills.
 
 ## Scripts
 
@@ -25,6 +25,7 @@ Stay in the working directory. Call each script by path. Do not change into a sk
 python3 scripts/start-tracker --context JIRA-910623 --day 2026-12-18 --text "review bozza.md" --out bozza.md
 python3 scripts/add-task --workday JIRA-910623/2026-12-18.md --text "next task"
 python3 scripts/add-task --workday JIRA-910623/2026-12-18.md --text "build first" --parent 1 --at 4
+python3 scripts/move-task --workday JIRA-910623/2026-12-18.md --task 3 --at 1
 python3 scripts/close-day --context JIRA-910623 --day 2026-12-18
 python3 scripts/find-open-days --path .
 python3 scripts/merge-days --context JIRA-910623

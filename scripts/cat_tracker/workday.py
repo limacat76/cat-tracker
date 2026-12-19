@@ -199,6 +199,10 @@ def task_by_number(workday: Workday, number: int) -> Task:
     return tasks[number - 1]
 
 
+def contains_task(root: Task, target: Task) -> bool:
+    return any(node is target for node in root.walk())
+
+
 def remove_task(workday: Workday, target: Task) -> bool:
     def drop(tasks: list[Task]) -> bool:
         for index, task in enumerate(tasks):

@@ -14,7 +14,7 @@ Stay in the working directory. Call the script by its path under this skill dire
 1. Resolve `--context`. If the user gave a slug and the stream directory is unclear, ask for the path.
 2. Read [references/workday-format.md](references/workday-format.md) if you need the file shape.
 3. Run `python3 <this skill directory>/../../scripts/close-day --context <stream>`. Add `--day YYYY-MM-DD` to close a date other than today. Add `--to YYYY-MM-DD` to pick the destination.
-4. Show the script output. The agent does not edit the workday by hand.
+4. Show the script output. The agent does not edit the workday by hand. To move a written task, call `scripts/move-task`.
 
 Without `--to`, the destination is the next working day after the closed date. Closing a non-working day is allowed. Moving work onto a non-working day is not.
 
