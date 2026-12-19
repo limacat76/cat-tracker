@@ -10,6 +10,12 @@ Of course, python 3 is required.
 
 You can find how to use Cat-Tracker in [docs/usage.md](docs/usage.md), while the file format is in [docs/format.md](docs/format.md).
 
+## Installing from Claude Code
+
+```text
+/plugin install cat-tracker --marketplace limacat76/cat-tracker
+```
+
 ## Skills
 
 - `setup-cat-tracker` writes the working-day setup.
