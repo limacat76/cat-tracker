@@ -32,7 +32,7 @@ La regola per l'agente che cerca file ignorati è in [skill.md](skill.md#regole-
 
 ## Test
 
-**Proposta.** I test coprono questi casi:
+**Requisito.** I test coprono questi casi:
 
 | Caso | Risultato atteso |
 |---|---|
