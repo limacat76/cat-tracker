@@ -4,11 +4,11 @@
 
 ## Nome
 
-**Proposta.** Il plugin si chiama `ct` in `.claude-plugin/plugin.json`, in `.grok-plugin/plugin.json` e nella voce di `.claude-plugin/marketplace.json`.
+**Requisito.** Il plugin si chiama `ct` in `.claude-plugin/plugin.json`, in `.grok-plugin/plugin.json` e nella voce di `.claude-plugin/marketplace.json`.
 
 **Perché.** Il prefisso dei comandi è il nome del plugin.
 
-**Proposta.** Le directory in `skills/` e il campo `name` delle skill non ripetono il prefisso. I comandi sono questi:
+**Requisito.** Le directory in `skills/` e il campo `name` delle skill non ripetono il prefisso. I comandi sono questi:
 
 | Comando | Directory |
 |---|---|
@@ -20,15 +20,15 @@
 | `/ct:find-open-days` | `skills/find-open-days/` |
 | `/ct:setup-cat-tracker` | `skills/setup-cat-tracker/` |
 
-**Proposta.** In Grok Build il menu mostra il nome senza prefisso, per esempio `/mode`, e aggiunge `ct:` solo quando il nome è ambiguo. Il `README.md` lo dice.
+**Requisito.** In Grok Build il menu mostra il nome senza prefisso, per esempio `/mode`, e aggiunge `ct:` solo quando il nome è ambiguo. Il `README.md` lo dice.
 
-**Proposta.** Il nome `ct` riguarda solo il plugin. Il repository, il marketplace, il titolo "Cat-Tracker" e i file `cat-tracker-setup.md` tengono il loro nome.
+**Requisito.** Il nome `ct` riguarda solo il plugin. Il repository, il marketplace, il titolo "Cat-Tracker" e i file `cat-tracker-setup.md` tengono il loro nome.
 
 **Perché.** Chi ha già scelto i giorni lavorativi non deve rifare il setup.
 
 ## Installazione e aggiornamento
 
-**Proposta.** `marketplace.json` contiene la mappa che porta chi ha già `cat-tracker` al nome nuovo in Claude Code:
+**Requisito.** `marketplace.json` contiene la mappa che porta chi ha già `cat-tracker` al nome nuovo in Claude Code:
 
 ```json
 "renames": {
@@ -36,11 +36,11 @@
 }
 ```
 
-**Proposta.** La versione nei due `plugin.json` diventa `0.2.0`.
+**Requisito.** La versione nei due `plugin.json` diventa `0.2.0`.
 
 **Perché.** Claude Code aggiorna un plugin installato solo quando la versione cambia.
 
-**Proposta.** Il `README.md` riporta questi comandi di installazione:
+**Requisito.** Il `README.md` riporta questi comandi di installazione:
 
 ```text
 /plugin install ct --marketplace limacat76/cat-tracker
@@ -49,6 +49,6 @@ grok plugin install limacat76/cat-tracker --trust
 
 Per chi aggiorna in Grok Build, il `README.md` dice di eseguire prima `grok plugin uninstall cat-tracker`. Il comando per nome dal catalogo diventa `grok plugin install ct --trust`.
 
-**Proposta.** `docs/usage.md` usa i comandi `/ct:...` nella tabella dei comandi e aggiunge `/ct:mode`.
+**Requisito.** `docs/usage.md` usa i comandi `/ct:...` nella tabella dei comandi e aggiunge `/ct:mode`.
 
-**Proposta.** L'implementazione è verificata quando `claude plugin validate .` e `grok plugin validate .` passano, e il primo elenca le sette skill con il prefisso `ct:`.
+**Requisito.** L'implementazione è verificata quando `claude plugin validate .` e `grok plugin validate .` passano, e il primo elenca le sette skill con il prefisso `ct:`.

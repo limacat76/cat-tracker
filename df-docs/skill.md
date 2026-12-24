@@ -2,25 +2,29 @@
 
 **Requisito.** Esiste una skill `ct:mode` che fa da cappello alle altre e toglie le duplicazioni. Il modello è `df-mode` di Duck Flamingo.
 
-**Proposta.** Le skill restano in inglese, come il resto del plugin.
+`ct:ct-mode`
+
+**Requisito.** Le skill restano in inglese, come il resto del plugin.
 
 ## Struttura
 
-**Proposta.** `skills/mode/SKILL.md` contiene le [regole comuni](#regole-comuni), la tabella [dalla richiesta al comando](#dalla-richiesta-al-comando) e il rimando al formato della giornata.
+**Requisito.** `skills/mode/SKILL.md` contiene le [regole comuni](#regole-comuni), la tabella [dalla richiesta al comando](#dalla-richiesta-al-comando) e il rimando al formato della giornata.
 
-**Proposta.** `references/workday-format.md` esiste in una sola copia, in `skills/mode/references/`.
+**Requisito.** `references/workday-format.md` esiste in una sola copia, in `skills/mode/references/`.
 
-**Proposta.** Ogni altra skill comincia con questa riga, e poi contiene solo i passi e le opzioni che riguardano lei:
+**Requisito.** Ogni altra skill comincia con questa riga, e poi contiene solo i passi e le opzioni che riguardano lei:
 
 ```markdown
 Read [mode](../mode/SKILL.md) first. Its rules apply to every step.
 ```
 
-**Proposta.** `ct:mode` definisce `<scripts>` come la directory `../../scripts` rispetto alla propria. Le altre skill scrivono i comandi nella forma `python3 <scripts>/add-task.py`.
+**Requisito.** `ct:mode` definisce `<scripts>` come la directory `../../scripts` rispetto alla propria. Le altre skill scrivono i comandi nella forma `python3 <scripts>/add-task.py`.
+
+Va testata per bene con opus, sonnet e haiku
 
 ## Regole comuni
 
-**Proposta.** `ct:mode` contiene queste regole, e nessun'altra skill le ripete:
+**Requisito.** `ct:mode` contiene queste regole, e nessun'altra skill le ripete:
 
 | Tema | Regola |
 |---|---|
@@ -36,7 +40,7 @@ Read [mode](../mode/SKILL.md) first. Its rules apply to every step.
 
 ## Dalla richiesta al comando
 
-**Proposta.** `ct:mode` associa le richieste in linguaggio naturale alle skill e agli script che non hanno una skill:
+**Requisito.** `ct:mode` associa le richieste in linguaggio naturale alle skill e agli script che non hanno una skill:
 
 | Richiesta | Comando |
 |---|---|
@@ -51,7 +55,7 @@ Read [mode](../mode/SKILL.md) first. Its rules apply to every step.
 | Aggiungere un file `out:` | `add-out.py --workday <file> --task <n> --out <file>` |
 | Unire le giornate aperte di uno stream | `merge-days.py --context <stream>`, dopo il sì dell'utente |
 
-**Proposta.** La `description` di `ct:mode` cita Cat-Tracker, `/ct:mode` e le richieste senza una skill propria: spuntare, spostare, aggiungere un `out:`, unire giornate.
+**Requisito.** La `description` di `ct:mode` cita Cat-Tracker, `/ct:mode` e le richieste senza una skill propria: spuntare, spostare, aggiungere un `out:`, unire giornate.
 
 **Perché.** L'agente sceglie una skill dalla descrizione, e il nome `mode` da solo non dice nulla.
 
@@ -59,7 +63,7 @@ Che cosa succede quando l'utente lancia `/ct:mode` da solo è la [domanda 2](ope
 
 ## Test
 
-**Proposta.** I test sulle skill verificano la struttura:
+**Requisito.** I test sulle skill verificano la struttura:
 
 - ogni skill diversa da `mode` rimanda a `../mode/SKILL.md`
 - `workday-format.md` esiste solo in `skills/mode/references/`
