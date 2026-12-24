@@ -5,19 +5,14 @@ description: Closes one Cat-Tracker workday and moves unfinished checkboxes to a
 
 # close-day
 
-Close one stream day. Move only unfinished checkboxes.
+Read [ct-mode](../ct-mode/SKILL.md) first. Its rules apply to every step.
 
-Stay in the working directory. Call the script by its path under this skill directory. Do not `cd` into the skill directory.
+Close one day of a stream. Only unfinished checkboxes move.
 
 ## Steps
 
-1. Resolve `--context`. If the user gave a slug and the stream directory is unclear, ask for the path.
-2. Read [references/workday-format.md](references/workday-format.md) if you need the file shape.
-3. Run `python3 <this skill directory>/../../scripts/close-day --context <stream>`. Add `--day YYYY-MM-DD` to close a date other than today. Add `--to YYYY-MM-DD` to pick the destination.
-4. Show the script output. The agent does not edit the workday by hand. To move a written task, call `scripts/move-task`.
+1. Run `python3 <scripts>/close-day.py --context <stream>`.
+2. To close a date other than today, add `--day YYYY-MM-DD`.
+3. To pick the destination, add `--to YYYY-MM-DD`.
 
-Without `--to`, the destination is the next working day after the closed date. Closing a non-working day is allowed. Moving work onto a non-working day is not.
-
-## Further reading
-
-- Tree rules and destination files: [references/workday-format.md](references/workday-format.md)
+Without `--to`, the destination is the next working day after the closed date. You can close a day that is not a working day, but work cannot move onto one.

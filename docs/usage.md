@@ -2,7 +2,7 @@
 
 Cat-Tracker keeps a to-do list, day by day, in plain text files. You tell the agent what you want, in your own words. The agent updates the list.
 
-Python 3 is required.
+Python 3.10 or later is required.
 
 ## Three terms
 
@@ -28,6 +28,10 @@ amici-animali - 2026-12-19 - 😺
 ```
 
 Name at least one task. An empty stream cannot be created. To start on another date, name that date.
+
+Git ignores the new stream, because its directory contains a `.gitignore` with `*`. To version the stream, delete that `.gitignore`. No script writes it again.
+
+**Warning.** `git worktree remove` and `git clean -fdX` delete ignored streams without asking.
 
 ### 2. Add work as it comes up
 
@@ -113,14 +117,15 @@ A sentence is usually enough. In Claude Code you can also type the skill command
 
 | You want to | Say, for example | Command |
 | --- | --- | --- |
-| Start a line of work | "create a tracker amici-animali with…" | `/cat-tracker:start-tracker` |
-| Add tasks or steps | "add…" | `/cat-tracker:add-task` |
+| Work on a stream for the whole chat | "let's use Cat-Tracker" | `/ct:ct-mode` |
+| Start a line of work | "create a tracker amici-animali with…" | `/ct:start-tracker` |
+| Add tasks or steps | "add…" | `/ct:add-task` |
 | Check off a task | "I compiled the player, check it off" | none, just ask |
 | Change the order | "move launch to the end" | none, just ask |
-| Postpone | "postpone…" | `/cat-tracker:postpone-task` |
-| Close the day | "close the day" | `/cat-tracker:close-day` |
-| See what is open | "are there days with the cat icon?" | `/cat-tracker:find-open-days` |
-| Choose working days | "include Saturday and Sunday" | `/cat-tracker:setup-cat-tracker` |
+| Postpone | "postpone…" | `/ct:postpone-task` |
+| Close the day | "close the day" | `/ct:close-day` |
+| See what is open | "are there days with the cat icon?" | `/ct:find-open-days` |
+| Choose working days | "include Saturday and Sunday" | `/ct:setup-cat-tracker` |
 
 You can also open the workday file and check, add, or reorder by hand. Leave the "Agent instructions" block at the bottom as it is. The agent uses it.
 

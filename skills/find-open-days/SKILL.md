@@ -5,19 +5,12 @@ description: Lists Cat-Tracker streams that still have an open workday and sugge
 
 # find-open-days
 
-Find streams with at least one open day.
+Read [ct-mode](../ct-mode/SKILL.md) first. Its rules apply to every step.
 
-Stay in the working directory. Call the script by its path under this skill directory. Do not `cd` into the skill directory.
+Find the streams with at least one open day. The script only lists.
 
 ## Steps
 
-1. Run `python3 <this skill directory>/../../scripts/find-open-days`. Pass `--path <dir>` when the user named a root. With no path, the script uses the current directory.
-2. Show the list. An empty list means no open day.
-3. If a line has more than one date, that stream has several open days. Suggest `merge-days` for that stream. Do not merge until the user says yes.
-4. After yes, run `python3 <this skill directory>/../../scripts/merge-days --context <stream>`.
-
-The search script only lists. It does not close days. To move a written task, call `scripts/move-task`. Do not leave that move to the user.
-
-## Further reading
-
-- Workday headline icons: [references/workday-format.md](references/workday-format.md)
+1. Run `python3 <scripts>/find-open-days.py`. Pass `--path <dir>` when the user named a directory. Without it, the script searches the working directory.
+2. An empty list means that no day is open. Say so.
+3. A line with more than one date is a stream with several open days. Suggest to merge them. After the user says yes, run `python3 <scripts>/merge-days.py --context <stream>`.

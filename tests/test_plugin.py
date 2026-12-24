@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -10,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
+SKILLS = ROOT / "skills"
 EXAMPLES = ROOT / "tests" / "examples"
 
 HARNESS_ENV_KEYS = (
@@ -571,40 +573,28 @@ class PluginTests(unittest.TestCase):
         self.assertIn("- [x] later work", text)
         self.assertIn("- [ ] build first", text)
 
-    def test_skills_call_scripts_by_path_and_stay_in_working_directory(self) -> None:
-        for skill in (
-            "setup-cat-tracker",
-            "start-tracker",
-            "add-task",
-            "postpone-task",
-            "find-open-days",
-            "close-day",
-        ):
-            text = (ROOT / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
-            self.assertNotIn("from this skill directory", text)
-            self.assertIn("Stay in the working directory", text)
-            self.assertIn("<this skill directory>/../../scripts/", text)
-        add_task = (ROOT / "skills" / "add-task" / "SKILL.md").read_text(
-            encoding="utf-8"
+    def test_skills_point_to_ct_mode(self) -> None:
+        skills = {path.parent.name: path for path in SKILLS.glob("*/SKILL.md")}
+        self.assertIn("ct-mode", skills)
+        for name, path in skills.items():
+            if name == "ct-mode":
+                continue
+            with self.subTest(skill=name):
+                self.assertIn("../ct-mode/SKILL.md", path.read_text(encoding="utf-8"))
+
+    def test_workday_format_exists_only_in_ct_mode(self) -> None:
+        self.assertEqual(
+            list(SKILLS.rglob("workday-format.md")),
+            [SKILLS / "ct-mode" / "references" / "workday-format.md"],
         )
-        postpone = (ROOT / "skills" / "postpone-task" / "SKILL.md").read_text(
-            encoding="utf-8"
-        )
-        self.assertIn("re-read the numbered checkbox list", add_task)
-        self.assertIn("re-read the numbered checkbox list", postpone)
-        self.assertIn("--at <n>", add_task)
-        self.assertIn("scripts/move-task", add_task)
-        for skill in (
-            "start-tracker",
-            "add-task",
-            "postpone-task",
-            "find-open-days",
-            "close-day",
-        ):
-            fmt = (
-                ROOT / "skills" / skill / "references" / "workday-format.md"
-            ).read_text(encoding="utf-8")
-            self.assertIn("scripts/move-task", fmt)
+
+    def test_scripts_named_in_skills_exist(self) -> None:
+        for path in SKILLS.rglob("*.md"):
+            text = path.read_text(encoding="utf-8")
+            names = re.findall(r"<scripts>/([\w.-]+)|\b([\w-]+\.py)\b", text)
+            for name in {first or second for first, second in names}:
+                with self.subTest(file=str(path.relative_to(SKILLS)), script=name):
+                    self.assertTrue((SCRIPTS / name).is_file())
 
     def test_add_task_at_inserts_among_siblings(self) -> None:
         stream = self.tmp / "insert"
