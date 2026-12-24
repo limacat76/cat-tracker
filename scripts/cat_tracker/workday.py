@@ -101,7 +101,11 @@ def parse_task_body(body: str) -> tuple[str, list[str], list[str]]:
         if not text:
             raise TrackerError("task text is empty")
         return text, [], []
-    if in_match is not None and out_match is not None and out_match.start() < in_match.start():
+    if (
+        in_match is not None
+        and out_match is not None
+        and out_match.start() < in_match.start()
+    ):
         raise TrackerError("out: must follow in:")
     if in_match is None:
         text = body[: out_match.start()].strip()
@@ -262,7 +266,7 @@ def already_present(existing: list[Task], incoming: Task) -> bool:
     needle = incoming.render_tree()
     haystack = rendered_forest(existing)
     width = len(needle)
-    for start in range(0, len(haystack) - width + 1):
+    for start in range(len(haystack) - width + 1):
         if haystack[start : start + width] == needle:
             return True
     return False
