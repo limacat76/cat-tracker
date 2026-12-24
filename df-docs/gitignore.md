@@ -1,8 +1,14 @@
-# `.gitignore` nelle directory create
+# `.gitignore` negli stream nuovi
 
-**Requisito.** Quando Cat-Tracker crea una directory, scrive in quella directory un file `.gitignore` con contenuto `*`. È la tecnica che ruff usa per `.ruff_cache/`.
+**Requisito.** Quando `start-tracker` crea la directory di uno stream, scrive in quella directory un file `.gitignore` con contenuto `*`. È la tecnica che ruff usa per `.ruff_cache/`.
 
-Quali directory sono comprese è la [domanda 1](open-questions.md#1-quali-directory-ricevono-il-gitignore).
+**Requisito.** Lo script scrive il file ovunque si trovi lo stream, senza controllare se c'è un repository git.
+
+**Perché.** Lo script resta semplice, senza tooling in più.
+
+**Requisito.** Solo la directory dello stream riceve il `.gitignore`. `future-activities/` e le directory `.claude/`, `.grok/` e `.cursor/` create da `setup-cat-tracker --project` non ne ricevono uno.
+
+**Perché.** Il `.gitignore` dello stream copre già `future-activities/`. Se l'utente lo cancella per versionare lo stream, anche le attività future devono essere versionate. In `.claude/`, `.grok/` e `.cursor/` un `*` nasconderebbe a git anche le impostazioni e le skill di progetto aggiunte dopo.
 
 ## Comportamento
 
@@ -11,12 +17,6 @@ Quali directory sono comprese è la [domanda 1](open-questions.md#1-quali-direct
 **Requisito.** Lo script scrive il file solo nel momento in cui crea la directory. Se la directory esiste già, non aggiunge e non modifica nessun `.gitignore`.
 
 **Perché.** Chi vuole versionare uno stream cancella il `.gitignore`, e nessuno script lo ricrea.
-
-**Proposta.** Il progetto ha un suo git se la directory da creare, o una delle directory che la contengono, ha una voce `.git`. La voce può essere una directory o un file. La ricerca parte dalla directory da creare, non dalla directory di lavoro.
-
-Nah, non mi piace la ricerca di file .git, facciamo direttamente che mettere un .gitignore con *, così evitiamo troppo tooling. Keep It Simple Silly.
-
-**Perché.** Nei worktree e nei submodule `.git` è un file. Leggere il filesystem non richiede il comando `git`, e `--context` può indicare un percorso fuori dalla directory di lavoro.
 
 **Requisito.** Con `--context streams/nuovo`, se manca anche `streams/`, il `.gitignore` va solo in `streams/nuovo/`.
 
@@ -36,9 +36,9 @@ La regola per l'agente che cerca file ignorati è in [skill.md](skill.md#regole-
 
 | Caso | Risultato atteso |
 |---|---|
-| Stream nuovo in un repository git | `.gitignore` con `*`, `git status --porcelain` vuoto |
-| Stream nuovo dove `.git` è un file | `.gitignore` con `*` |
-| Stream nuovo fuori da git | nessun `.gitignore` |
-| Giornata nuova in una directory che esiste già | nessun `.gitignore` creato o modificato |
-
-Rivediamo questa sezione
+| Stream nuovo in un repository git | `.gitignore` con `*`, `git status --porcelain` vuoto, riga `ignored by git:` nell'output |
+| Stream nuovo fuori da git | `.gitignore` con `*` |
+| Stream nuovo in `streams/nuovo`, senza `streams/` | `.gitignore` solo in `streams/nuovo/` |
+| `start-tracker` in una directory che esiste già | nessun `.gitignore` creato o modificato, nessuna riga `ignored by git:` |
+| `close-day` e `postpone-task` dopo che l'utente ha cancellato il `.gitignore` | nessun `.gitignore` ricreato |
+| `setup-cat-tracker --project` | nessun `.gitignore` |
