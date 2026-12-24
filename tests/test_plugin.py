@@ -95,6 +95,90 @@ class PluginTests(unittest.TestCase):
                     result.stdout.startswith(f"usage: {script} "), result.stdout
                 )
 
+    def start_stream(self, stream: Path | str, cwd: Path | None = None):
+        result = self.run_plugin(
+            "start-tracker.py",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            "--text",
+            "x",
+            cwd=cwd,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result
+
+    def git(self, repo: Path, *args: str) -> str:
+        env = {k: v for k, v in self.env.items() if not k.startswith("GIT_")}
+        env["XDG_CONFIG_HOME"] = str(self.home / "xdg")
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
+        return subprocess.run(
+            ["git", *args], cwd=repo, env=env, text=True, capture_output=True, check=True
+        ).stdout
+
+    def test_new_stream_in_a_git_repository_is_ignored(self) -> None:
+        self.git(self.tmp, "init", "-q")
+        result = self.start_stream("demo", cwd=self.tmp)
+        stream = (self.tmp / "demo").resolve()
+        self.assertEqual((stream / ".gitignore").read_bytes(), b"*\n")
+        self.assertEqual(self.git(self.tmp, "status", "--porcelain"), "")
+        self.assertEqual(
+            result.stdout,
+            f"{stream / '2026-12-18.md'}\nignored by git: {stream / '.gitignore'}\n",
+        )
+
+    def test_new_stream_outside_git_gets_gitignore(self) -> None:
+        stream = self.tmp / "plain"
+        self.start_stream(stream)
+        self.assertEqual((stream / ".gitignore").read_bytes(), b"*\n")
+
+    def test_new_nested_stream_ignores_only_the_stream_directory(self) -> None:
+        self.start_stream("streams/nuovo", cwd=self.tmp)
+        self.assertEqual(
+            list(self.tmp.rglob(".gitignore")),
+            [self.tmp / "streams" / "nuovo" / ".gitignore"],
+        )
+
+    def test_start_tracker_leaves_existing_directory_without_gitignore(self) -> None:
+        stream = self.tmp / "existing"
+        stream.mkdir()
+        result = self.start_stream(stream)
+        self.assertFalse((stream / ".gitignore").exists())
+        self.assertEqual(result.stdout, f"{stream.resolve() / '2026-12-18.md'}\n")
+
+    def test_start_tracker_keeps_existing_gitignore(self) -> None:
+        stream = self.tmp / "custom"
+        stream.mkdir()
+        (stream / ".gitignore").write_text("*.log\n", encoding="utf-8")
+        result = self.start_stream(stream)
+        self.assertEqual(
+            (stream / ".gitignore").read_text(encoding="utf-8"), "*.log\n"
+        )
+        self.assertNotIn("ignored by git:", result.stdout)
+
+    def test_close_day_and_postpone_do_not_recreate_gitignore(self) -> None:
+        stream = self.tmp / "versioned"
+        self.start_stream(stream)
+        (stream / ".gitignore").unlink()
+        postponed = self.run_plugin(
+            "postpone-task.py", "--context", str(stream), "--text", "later"
+        )
+        self.assertEqual(postponed.returncode, 0, postponed.stderr)
+        closed = self.run_plugin(
+            "close-day.py", "--context", str(stream), "--day", "2026-12-18"
+        )
+        self.assertEqual(closed.returncode, 0, closed.stderr)
+        self.assertEqual(list(stream.rglob(".gitignore")), [])
+
+    def test_project_setup_writes_no_gitignore(self) -> None:
+        for harness in ("claude", "grok", "cursor"):
+            result = self.run_plugin(
+                "setup-cat-tracker.py", "--project", "--harness", harness
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(list(self.cwd.rglob(".gitignore")), [])
+
     def test_close_day_moves_open_jira_tasks_to_monday(self) -> None:
         stream = self.copy_example("JIRA-910623")
         result = self.run_plugin(
