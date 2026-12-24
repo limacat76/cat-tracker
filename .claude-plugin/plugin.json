@@ -1,5 +1,5 @@
 {
-  "name": "cat-tracker",
-  "version": "0.1.0",
-  "description": "Lightweight work tracking with workday files, skills, and Python 3 scripts."
+  "name": "ct",
+  "version": "0.2.0",
+  "description": "Lightweight work tracking with workday files, skills, and Python scripts."
 }

@@ -1,6 +1,6 @@
 # Workday format
 
-Python 3 scripts create and update these files. The format below is what those scripts read and write. People and agents can still read the files as plain text.
+Python scripts create and update these files. The format below is what those scripts read and write. People and agents can still read the files as plain text.
 
 How to use Cat-Tracker is in [usage.md](usage.md).
 
@@ -10,10 +10,13 @@ Each stream is a directory named with the stream slug.
 
 ```text
 <slug>/
+  .gitignore
   YYYY-MM-DD.md
   future-activities.md
   future-activities/
 ```
+
+`start-tracker.py` writes `.gitignore` when it creates the directory. The file contains `*`, so git ignores the whole stream. Delete it to version the stream.
 
 A workday file is named `YYYY-MM-DD.md` and lives in that stream directory.
 
@@ -60,7 +63,7 @@ After the first task is done, the day is still open. The headline keeps the cat 
 
 Scripts write the reminder when they create the file. Do not edit the reminder.
 
-The skill file `references/workday-format.md` holds the same format for the agent. The workday does not repeat that manual.
+The `ct-mode` skill file `references/workday-format.md` holds the same format for the agent. The workday does not repeat that manual.
 
 ## Headline
 
@@ -102,10 +105,10 @@ Other marks, such as `- [~]`, struck text, or notes under the line, are not part
 
 A file that becomes part of a codebase is not an `out:`. Commit that file in the codebase. Do not put `../docs/usage.md` or `../docs/format.md` on `out:` when those files are the product of the task.
 
-`add-task` writes a line in this shape. Example:
+`add-task.py` writes a line in this shape. Example:
 
 ```text
-python3 scripts/add-task --workday JIRA-910623/2026-12-18.md --text "the cabbage climb" --in descent.md --out cabbages.md road.md
+python3 scripts/add-task.py --workday JIRA-910623/2026-12-18.md --text "the cabbage climb" --in descent.md --out cabbages.md road.md
 ```
 
 Result:
@@ -114,9 +117,9 @@ Result:
 - [ ] the cabbage climb in: `descent.md` out: `cabbages.md` `road.md`
 ```
 
-Without `--at`, `add-task` appends. `--at <n>` inserts at a 1-based position among siblings. Without `--parent`, siblings are the top level. With `--parent`, siblings are that parent's children. Several `--text` values with `--at` enter in order, starting at `--at`. An `--at` past the end is refused. `--at` equal to the sibling count plus one is the same as append.
+Without `--at`, `add-task.py` appends. `--at <n>` inserts at a 1-based position among siblings. Without `--parent`, siblings are the top level. With `--parent`, siblings are that parent's children. Several `--text` values with `--at` enter in order, starting at `--at`. An `--at` past the end is refused. `--at` equal to the sibling count plus one is the same as append.
 
-`move-task` moves a task that is already written. It is not a user skill. `--task` is the 1-based number in file order. `--at` and `--parent` use the same model as `add-task`. The script removes the task, then inserts it. Children move with the task.
+`move-task.py` moves a task that is already written. It is not a user skill. `--task` is the 1-based number in file order. `--at` and `--parent` use the same model as `add-task.py`. The script removes the task, then inserts it. Children move with the task.
 
 ## Trees
 
@@ -131,7 +134,7 @@ Each level indents with two spaces.
 
 A child is a checkbox. It can have its own `in:`, `out:`, and children.
 
-When `close-day` closes a day, it looks at each node that has children:
+When `close-day.py` closes a day, it looks at each node that has children:
 
 - Every descendant is done. The node stays on the closed day. If it was `- [ ]`, it becomes `- [x]`.
 - No descendant is done. The whole subtree moves. That node does not stay on the closed day.
@@ -146,13 +149,13 @@ When it runs a task, the agent reads:
 - the reminder at the bottom
 - that task line, and child steps if the task is a tree
 - the files named in `in:` on that line, or on the steps it runs
-- `references/workday-format.md` in the skill, if the reminder or the skill asks for it
+- `references/workday-format.md` in the `ct-mode` skill, if the reminder or the skill asks for it
 
 It does not read `future-activities.md` or `future-activities/` during current work. It does not read another task's `out:` files unless this task lists them as `in:`.
 
 ## What an agent writes
 
-The agent writes stream results only to the `out:` files. If a stream result has no `out:`, the agent proposes a file name and adds it with `scripts/add-out`. If the task changes the codebase, the agent edits those files and leaves them off `out:`. The agent checks a finished checkbox with `scripts/check-task`. The agent moves a written task with `scripts/move-task`. `--task` is the 1-based checkbox number in file order. Re-read that numbered list before `check-task`, `add-out`, `add-task`, or `move-task`.
+The agent writes stream results only to the `out:` files. If a stream result has no `out:`, the agent proposes a file name and adds it with `scripts/add-out.py`. If the task changes the codebase, the agent edits those files and leaves them off `out:`. The agent checks a finished checkbox with `scripts/check-task.py`. The agent moves a written task with `scripts/move-task.py`. `--task` is the 1-based checkbox number in file order. Re-read that numbered list before `check-task.py`, `add-out.py`, `add-task.py`, or `move-task.py`.
 
 The agent does not edit the workday by hand. The user may check, add, or reorder by hand. If the current task is already checked, the agent notes that in the final report and does not ask. If the user reordered the list, the agent re-reads the numbers and does the best possible work.
 

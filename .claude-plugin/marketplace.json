@@ -5,9 +5,12 @@
   },
   "plugins": [
     {
-      "name": "cat-tracker",
+      "name": "ct",
       "source": "./",
-      "description": "Lightweight work tracking with workday files, skills, and Python 3 scripts."
+      "description": "Lightweight work tracking with workday files, skills, and Python scripts."
     }
-  ]
+  ],
+  "renames": {
+    "cat-tracker": "ct"
+  }
 }
