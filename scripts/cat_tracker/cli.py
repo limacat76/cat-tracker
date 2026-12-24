@@ -76,7 +76,7 @@ def parse_task_groups(
 
 
 def close_day_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="close-day")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--context", required=True)
     parser.add_argument("--day")
     parser.add_argument("--to")
@@ -85,14 +85,14 @@ def close_day_main(argv: list[str] | None = None) -> int:
 
 
 def merge_days_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="merge-days")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--context", required=True)
     args = parser.parse_args(argv)
     return run(lambda: merge_days(args.context))
 
 
 def find_open_days_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="find-open-days")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--path")
     parser.add_argument("path_positional", nargs="?")
     args = parser.parse_args(argv)
@@ -101,7 +101,7 @@ def find_open_days_main(argv: list[str] | None = None) -> int:
 
 
 def postpone_task_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="postpone-task")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--context", required=True)
     parser.add_argument("--text")
     parser.add_argument("--from", dest="from_day")
@@ -133,7 +133,7 @@ def start_tracker_main(argv: list[str] | None = None) -> int:
 
 
 def move_task_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="move-task")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--workday", required=True)
     parser.add_argument("--task", type=int, required=True)
     parser.add_argument("--parent", type=int)
@@ -143,7 +143,7 @@ def move_task_main(argv: list[str] | None = None) -> int:
 
 
 def check_task_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="check-task")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--workday", required=True)
     parser.add_argument("--task", type=int, required=True)
     args = parser.parse_args(argv)
@@ -151,7 +151,7 @@ def check_task_main(argv: list[str] | None = None) -> int:
 
 
 def add_out_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="add-out")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--workday", required=True)
     parser.add_argument("--task", type=int, required=True)
     parser.add_argument("--out", dest="outs", nargs="+", required=True)
@@ -160,7 +160,7 @@ def add_out_main(argv: list[str] | None = None) -> int:
 
 
 def setup_main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="setup-cat-tracker")
+    parser = argparse.ArgumentParser()
     parser.add_argument("--days", nargs="+")
     parser.add_argument("--saturday", action="store_true")
     parser.add_argument("--sunday", action="store_true")

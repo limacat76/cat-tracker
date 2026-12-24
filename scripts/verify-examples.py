@@ -37,7 +37,7 @@ def run_close(stream: Path, cwd: Path, env: dict[str, str]) -> None:
     result = subprocess.run(
         [
             sys.executable,
-            str(SCRIPTS / "close-day"),
+            str(SCRIPTS / "close-day.py"),
             "--context",
             str(stream),
             "--day",
