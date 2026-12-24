@@ -65,9 +65,7 @@ class PluginTests(unittest.TestCase):
     def run_plugin(
         self, name: str, *args: str, cwd: Path | None = None, env: dict | None = None
     ):
-        return run_script(
-            name, *args, cwd=cwd or self.cwd, env=env or self.env
-        )
+        return run_script(name, *args, cwd=cwd or self.cwd, env=env or self.env)
 
     def copy_example(self, name: str) -> Path:
         dest = self.tmp / name
@@ -114,7 +112,12 @@ class PluginTests(unittest.TestCase):
         env["XDG_CONFIG_HOME"] = str(self.home / "xdg")
         env["GIT_CONFIG_NOSYSTEM"] = "1"
         return subprocess.run(
-            ["git", *args], cwd=repo, env=env, text=True, capture_output=True, check=True
+            ["git", *args],
+            cwd=repo,
+            env=env,
+            text=True,
+            capture_output=True,
+            check=True,
         ).stdout
 
     def test_new_stream_in_a_git_repository_is_ignored(self) -> None:
@@ -152,9 +155,7 @@ class PluginTests(unittest.TestCase):
         stream.mkdir()
         (stream / ".gitignore").write_text("*.log\n", encoding="utf-8")
         result = self.start_stream(stream)
-        self.assertEqual(
-            (stream / ".gitignore").read_text(encoding="utf-8"), "*.log\n"
-        )
+        self.assertEqual((stream / ".gitignore").read_text(encoding="utf-8"), "*.log\n")
         self.assertNotIn("ignored by git:", result.stdout)
 
     def test_close_day_and_postpone_do_not_recreate_gitignore(self) -> None:
@@ -182,7 +183,12 @@ class PluginTests(unittest.TestCase):
     def test_close_day_moves_open_jira_tasks_to_monday(self) -> None:
         stream = self.copy_example("JIRA-910623")
         result = self.run_plugin(
-            "close-day.py", "--context", str(stream), "--day", "2026-12-18", env=self.env
+            "close-day.py",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            env=self.env,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         closed = (stream / "2026-12-18.md").read_text(encoding="utf-8")
@@ -192,7 +198,12 @@ class PluginTests(unittest.TestCase):
         self.assertIn("calcolare la radice quadrata", dest)
         self.assertIn("rivedere il testo", dest)
         again = self.run_plugin(
-            "close-day.py", "--context", str(stream), "--day", "2026-12-18", env=self.env
+            "close-day.py",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            env=self.env,
         )
         self.assertEqual(again.returncode, 0, again.stderr)
         self.assertEqual(dest, (stream / "2026-12-21.md").read_text(encoding="utf-8"))
@@ -200,15 +211,20 @@ class PluginTests(unittest.TestCase):
     def test_close_day_matches_write_chapter_examples(self) -> None:
         stream = self.copy_example("write-chapter")
         result = self.run_plugin(
-            "close-day.py", "--context", str(stream), "--day", "2026-12-18", env=self.env
+            "close-day.py",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            env=self.env,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        expected_closed = (EXAMPLES / "write-chapter" / "dopo-close-day-2026-12-18.md").read_text(
-            encoding="utf-8"
-        )
-        expected_dest = (EXAMPLES / "write-chapter" / "dopo-close-day-2026-12-21.md").read_text(
-            encoding="utf-8"
-        )
+        expected_closed = (
+            EXAMPLES / "write-chapter" / "dopo-close-day-2026-12-18.md"
+        ).read_text(encoding="utf-8")
+        expected_dest = (
+            EXAMPLES / "write-chapter" / "dopo-close-day-2026-12-21.md"
+        ).read_text(encoding="utf-8")
         self.assertEqual(
             (stream / "2026-12-18.md").read_text(encoding="utf-8"), expected_closed
         )
@@ -283,10 +299,14 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertEqual(second.returncode, 0, second.stderr)
-        listed = self.run_plugin("find-open-days.py", "--path", str(self.tmp), env=self.env)
+        listed = self.run_plugin(
+            "find-open-days.py", "--path", str(self.tmp), env=self.env
+        )
         self.assertEqual(listed.returncode, 0, listed.stderr)
         self.assertIn("merge-stream 2026-12-17 2026-12-18", listed.stdout)
-        merged = self.run_plugin("merge-days.py", "--context", str(stream), env=self.env)
+        merged = self.run_plugin(
+            "merge-days.py", "--context", str(stream), env=self.env
+        )
         self.assertEqual(merged.returncode, 0, merged.stderr)
         open_files = []
         closed_files = []
@@ -337,7 +357,12 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(created.returncode, 0, created.stderr)
         closed = self.run_plugin(
-            "close-day.py", "--context", str(stream), "--day", "2026-12-18", env=self.env
+            "close-day.py",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-18",
+            env=self.env,
         )
         self.assertEqual(closed.returncode, 0, closed.stderr)
         self.assertTrue((stream / "2026-12-19.md").is_file())
@@ -559,7 +584,9 @@ class PluginTests(unittest.TestCase):
             self.assertNotIn("from this skill directory", text)
             self.assertIn("Stay in the working directory", text)
             self.assertIn("<this skill directory>/../../scripts/", text)
-        add_task = (ROOT / "skills" / "add-task" / "SKILL.md").read_text(encoding="utf-8")
+        add_task = (ROOT / "skills" / "add-task" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
         postpone = (ROOT / "skills" / "postpone-task" / "SKILL.md").read_text(
             encoding="utf-8"
         )
@@ -654,7 +681,9 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(inserted.returncode, 0, inserted.stderr)
         text = workday.read_text(encoding="utf-8")
-        self.assertIn("- [ ] launch later\n  - [ ] build\n  - [ ] burn cd\n  - [ ] launch\n", text)
+        self.assertIn(
+            "- [ ] launch later\n  - [ ] build\n  - [ ] burn cd\n  - [ ] launch\n", text
+        )
 
     def test_add_task_without_at_still_appends(self) -> None:
         stream = self.copy_example("JIRA-910623")
@@ -974,7 +1003,9 @@ class PluginTests(unittest.TestCase):
         text = (stream / "2026-12-19.md").read_text(encoding="utf-8")
         self.assertIn("😺", text.splitlines()[0])
         self.assertNotIn("- [ ]", text)
-        listed = self.run_plugin("find-open-days.py", "--path", str(self.tmp), env=self.env)
+        listed = self.run_plugin(
+            "find-open-days.py", "--path", str(self.tmp), env=self.env
+        )
         self.assertEqual(listed.returncode, 0, listed.stderr)
         self.assertIn("empty-open", listed.stdout)
 
@@ -991,9 +1022,7 @@ class PluginTests(unittest.TestCase):
         ):
             override = ROOT / relative
             if override.is_file():
-                leaked = self.run_plugin(
-                    "setup-cat-tracker.py", "--show", cwd=ROOT
-                )
+                leaked = self.run_plugin("setup-cat-tracker.py", "--show", cwd=ROOT)
                 self.assertEqual(leaked.returncode, 0, leaked.stderr)
                 self.assertIn(str(override.resolve()), leaked.stdout)
                 self.assertNotEqual(shown.stdout, leaked.stdout)

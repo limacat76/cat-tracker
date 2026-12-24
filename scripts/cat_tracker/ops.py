@@ -65,7 +65,9 @@ def load_day(stream: Path, day: date) -> Workday:
 
 
 def new_workday(slug: str, day: date, tasks: list[Task] | None = None) -> Workday:
-    return Workday(slug=slug, day=day, icon=OPEN_ICON, tasks=tasks or [], reminder=REMINDER)
+    return Workday(
+        slug=slug, day=day, icon=OPEN_ICON, tasks=tasks or [], reminder=REMINDER
+    )
 
 
 def append_tasks(workday: Workday, incoming: list[Task]) -> None:
@@ -125,7 +127,9 @@ def open_days(stream: Path) -> list[tuple[Path, Workday]]:
     return found
 
 
-def merge_destination(stream: Path, working_days: tuple[str, ...], cwd: Path | None) -> date:
+def merge_destination(
+    stream: Path, working_days: tuple[str, ...], cwd: Path | None
+) -> date:
     current = today()
     path = workday_path(stream, current)
     if path.is_file() and not parse_workday(path).open:
@@ -309,7 +313,9 @@ def sibling_list(workday: Workday, parent: int | None) -> list[Task]:
     return task_by_number(workday, parent).children
 
 
-def insert_among_siblings(siblings: list[Task], tasks: list[Task], at: int | None) -> None:
+def insert_among_siblings(
+    siblings: list[Task], tasks: list[Task], at: int | None
+) -> None:
     if at is None:
         siblings.extend(tasks)
         return

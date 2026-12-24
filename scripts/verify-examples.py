@@ -70,7 +70,10 @@ def main() -> int:
             raise SystemExit("JIRA closed headline is not a star")
         if "- [ ]" in closed:
             raise SystemExit("JIRA closed day still has an open checkbox")
-        if "calcolare la radice quadrata" not in dest or "rivedere il testo" not in dest:
+        if (
+            "calcolare la radice quadrata" not in dest
+            or "rivedere il testo" not in dest
+        ):
             raise SystemExit("JIRA destination is missing moved tasks")
         expected_closed = (
             EXAMPLES / "write-chapter" / "dopo-close-day-2026-12-18.md"

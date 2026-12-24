@@ -67,7 +67,9 @@ def find_user_setup() -> Path | None:
 def resolve_setup(cwd: Path | None = None) -> tuple[tuple[str, ...], Path | None]:
     project = find_project_setup(cwd)
     if project is not None:
-        return parse_setup_text(project.read_text(encoding="utf-8"), str(project)), project
+        return parse_setup_text(
+            project.read_text(encoding="utf-8"), str(project)
+        ), project
     user = find_user_setup()
     if user is not None:
         return parse_setup_text(user.read_text(encoding="utf-8"), str(user)), user
