@@ -413,7 +413,7 @@ def start_tracker(
         for text, (ins, outs) in zip(texts, groups, strict=True):
             tasks.append(Task(status="open", text=text, ins=ins, outs=outs))
     if not tasks:
-        raise TrackerError("start-tracker needs --text or --from")
+        raise TrackerError("start-tracker.py needs --text or --from")
     stream.mkdir(parents=True, exist_ok=True)
     write_workday(path, new_workday(stream_slug(stream), day, tasks))
     return str(path)
