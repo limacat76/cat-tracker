@@ -18,7 +18,7 @@ Read [ct-mode](../ct-mode/SKILL.md) first. Its rules apply to every step.
 
 **Requisito.** `ct:ct-mode` definisce `<scripts>` come la directory `../../scripts` rispetto alla propria. Le altre skill scrivono i comandi nella forma `python3 <scripts>/add-task.py`.
 
-**Proposta.** `ct:ct-mode` dice all'agente di scrivere per intero il percorso assoluto di `<scripts>` in ogni comando, senza variabili di shell.
+**Requisito.** `ct:ct-mode` dice all'agente di scrivere per intero il percorso assoluto di `<scripts>` in ogni comando, senza variabili di shell.
 
 **Perché.** I permessi concessi a un comando non riconoscono `python3 $S/add-task.py`, e l'utente riceve una richiesta in più.
 
@@ -28,7 +28,7 @@ Read [ct-mode](../ct-mode/SKILL.md) first. Its rules apply to every step.
 
 **Requisito.** Per il resto della chat l'agente traduce le richieste nei [comandi](#dalla-richiesta-al-comando) e spunta un task quando lo ha finito e verificato. Aggiunge, rinvia, unisce e chiude solo quando l'utente lo chiede.
 
-**Proposta.** Quando l'agente legge `ct:ct-mode` perché un'altra skill lo rimanda lì, salta l'avvio e applica solo le regole.
+**Requisito.** Quando l'agente legge `ct:ct-mode` perché un'altra skill lo rimanda lì, salta l'avvio e applica solo le regole.
 
 ## Regole comuni
 
@@ -77,7 +77,7 @@ Read [ct-mode](../ct-mode/SKILL.md) first. Its rules apply to every step.
 
 **Requisito.** Le skill sono provate con Opus, Sonnet e Haiku.
 
-**Proposta.** Ogni scenario gira tre volte per modello con `claude -p --plugin-dir <plugin>`, in un repository temporaneo con due stream aperti e ignorati da git. L'opzione `--setting-sources project` tiene fuori i plugin installati.
+**Requisito.** Ogni scenario gira tre volte per modello con `claude -p --plugin-dir <plugin>`, in un repository temporaneo con due stream aperti e ignorati da git. L'opzione `--setting-sources project` tiene fuori i plugin installati.
 
 | Scenario | Risultato atteso |
 |---|---|
