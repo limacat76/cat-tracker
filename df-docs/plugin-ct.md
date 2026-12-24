@@ -8,11 +8,11 @@
 
 **Perché.** Il prefisso dei comandi è il nome del plugin.
 
-**Requisito.** Le directory in `skills/` e il campo `name` delle skill non ripetono il prefisso. I comandi sono questi:
+**Requisito.** La directory in `skills/` e il campo `name` di ogni skill sono il comando senza `ct:`. I comandi sono questi:
 
 | Comando | Directory |
 |---|---|
-| `/ct:mode` | `skills/mode/` |
+| `/ct:ct-mode` | `skills/ct-mode/` |
 | `/ct:start-tracker` | `skills/start-tracker/` |
 | `/ct:add-task` | `skills/add-task/` |
 | `/ct:postpone-task` | `skills/postpone-task/` |
@@ -20,7 +20,7 @@
 | `/ct:find-open-days` | `skills/find-open-days/` |
 | `/ct:setup-cat-tracker` | `skills/setup-cat-tracker/` |
 
-**Requisito.** In Grok Build il menu mostra il nome senza prefisso, per esempio `/mode`, e aggiunge `ct:` solo quando il nome è ambiguo. Il `README.md` lo dice.
+**Requisito.** In Grok Build il menu mostra il nome senza prefisso, per esempio `/ct-mode`, e aggiunge `ct:` solo quando il nome è ambiguo. Il `README.md` lo dice.
 
 **Requisito.** Il nome `ct` riguarda solo il plugin. Il repository, il marketplace, il titolo "Cat-Tracker" e i file `cat-tracker-setup.md` tengono il loro nome.
 
@@ -49,6 +49,6 @@ grok plugin install limacat76/cat-tracker --trust
 
 Per chi aggiorna in Grok Build, il `README.md` dice di eseguire prima `grok plugin uninstall cat-tracker`. Il comando per nome dal catalogo diventa `grok plugin install ct --trust`.
 
-**Requisito.** `docs/usage.md` usa i comandi `/ct:...` nella tabella dei comandi e aggiunge `/ct:mode`.
+**Requisito.** `docs/usage.md` usa i comandi `/ct:...` nella tabella dei comandi e aggiunge `/ct:ct-mode`.
 
 **Requisito.** L'implementazione è verificata quando `claude plugin validate .` e `grok plugin validate .` passano, e il primo elenca le sette skill con il prefisso `ct:`.

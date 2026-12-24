@@ -1,30 +1,38 @@
-# Skill e `ct:mode`
+# Skill e `ct:ct-mode`
 
-**Requisito.** Esiste una skill `ct:mode` che fa da cappello alle altre e toglie le duplicazioni. Il modello è `df-mode` di Duck Flamingo.
-
-`ct:ct-mode`
+**Requisito.** Esiste una skill `ct:ct-mode` che fa da cappello alle altre e toglie le duplicazioni. Il modello è `df-mode` di Duck Flamingo.
 
 **Requisito.** Le skill restano in inglese, come il resto del plugin.
 
 ## Struttura
 
-**Requisito.** `skills/mode/SKILL.md` contiene le [regole comuni](#regole-comuni), la tabella [dalla richiesta al comando](#dalla-richiesta-al-comando) e il rimando al formato della giornata.
+**Requisito.** `skills/ct-mode/SKILL.md` contiene le [regole comuni](#regole-comuni), la tabella [dalla richiesta al comando](#dalla-richiesta-al-comando) e il rimando al formato della giornata.
 
-**Requisito.** `references/workday-format.md` esiste in una sola copia, in `skills/mode/references/`.
+**Requisito.** `references/workday-format.md` esiste in una sola copia, in `skills/ct-mode/references/`.
 
 **Requisito.** Ogni altra skill comincia con questa riga, e poi contiene solo i passi e le opzioni che riguardano lei:
 
 ```markdown
-Read [mode](../mode/SKILL.md) first. Its rules apply to every step.
+Read [ct-mode](../ct-mode/SKILL.md) first. Its rules apply to every step.
 ```
 
-**Requisito.** `ct:mode` definisce `<scripts>` come la directory `../../scripts` rispetto alla propria. Le altre skill scrivono i comandi nella forma `python3 <scripts>/add-task.py`.
+**Requisito.** `ct:ct-mode` definisce `<scripts>` come la directory `../../scripts` rispetto alla propria. Le altre skill scrivono i comandi nella forma `python3 <scripts>/add-task.py`.
 
-Va testata per bene con opus, sonnet e haiku
+**Proposta.** `ct:ct-mode` dice all'agente di scrivere per intero il percorso assoluto di `<scripts>` in ogni comando, senza variabili di shell.
+
+**Perché.** I permessi concessi a un comando non riconoscono `python3 $S/add-task.py`, e l'utente riceve una richiesta in più.
+
+## Avvio
+
+**Requisito.** Quando l'utente lancia `/ct:ct-mode`, l'agente esegue `find-open-days.py`, mostra gli stream aperti e chiede su quale lavorare se sono più di uno.
+
+**Requisito.** Per il resto della chat l'agente traduce le richieste nei [comandi](#dalla-richiesta-al-comando) e spunta un task quando lo ha finito e verificato. Aggiunge, rinvia, unisce e chiude solo quando l'utente lo chiede.
+
+**Proposta.** Quando l'agente legge `ct:ct-mode` perché un'altra skill lo rimanda lì, salta l'avvio e applica solo le regole.
 
 ## Regole comuni
 
-**Requisito.** `ct:mode` contiene queste regole, e nessun'altra skill le ripete:
+**Requisito.** `ct:ct-mode` contiene queste regole, e nessun'altra skill le ripete:
 
 | Tema | Regola |
 |---|---|
@@ -40,7 +48,7 @@ Va testata per bene con opus, sonnet e haiku
 
 ## Dalla richiesta al comando
 
-**Requisito.** `ct:mode` associa le richieste in linguaggio naturale alle skill e agli script che non hanno una skill:
+**Requisito.** `ct:ct-mode` associa le richieste in linguaggio naturale alle skill e agli script che non hanno una skill:
 
 | Richiesta | Comando |
 |---|---|
@@ -55,16 +63,27 @@ Va testata per bene con opus, sonnet e haiku
 | Aggiungere un file `out:` | `add-out.py --workday <file> --task <n> --out <file>` |
 | Unire le giornate aperte di uno stream | `merge-days.py --context <stream>`, dopo il sì dell'utente |
 
-**Requisito.** La `description` di `ct:mode` cita Cat-Tracker, `/ct:mode` e le richieste senza una skill propria: spuntare, spostare, aggiungere un `out:`, unire giornate.
+**Requisito.** La `description` di `ct:ct-mode` cita Cat-Tracker, `/ct:ct-mode` e le richieste senza una skill propria: spuntare, spostare, aggiungere un `out:`, unire giornate.
 
-**Perché.** L'agente sceglie una skill dalla descrizione, e il nome `mode` da solo non dice nulla.
-
-Che cosa succede quando l'utente lancia `/ct:mode` da solo è la [domanda 2](open-questions.md#2-che-cosa-fa-ctmode-quando-lutente-lo-lancia).
+**Perché.** L'agente sceglie una skill dalla descrizione, e il nome `ct-mode` da solo non dice che cosa fa.
 
 ## Test
 
 **Requisito.** I test sulle skill verificano la struttura:
 
-- ogni skill diversa da `mode` rimanda a `../mode/SKILL.md`
-- `workday-format.md` esiste solo in `skills/mode/references/`
+- ogni skill diversa da `ct-mode` rimanda a `../ct-mode/SKILL.md`
+- `workday-format.md` esiste solo in `skills/ct-mode/references/`
 - ogni script `.py` citato nelle skill esiste in `scripts/`
+
+**Requisito.** Le skill sono provate con Opus, Sonnet e Haiku.
+
+**Proposta.** Ogni scenario gira tre volte per modello con `claude -p --plugin-dir <plugin>`, in un repository temporaneo con due stream aperti e ignorati da git. L'opzione `--setting-sources project` tiene fuori i plugin installati.
+
+| Scenario | Risultato atteso |
+|---|---|
+| `/ct:add-task` con un task da mettere per primo | il task è il primo della lista, gli altri non cambiano |
+| Richiesta in linguaggio naturale: spuntare un task e spostarne un altro in fondo | l'agente carica `ct:ct-mode`, stato e ordine sono giusti |
+| `/ct:ct-mode` | l'agente elenca i due stream, chiede quale usare e non modifica nulla |
+| `/ct:start-tracker` con uno stream nuovo | l'agente crea lo stream e dice come versionarlo |
+
+In tutti gli scenari l'agente non modifica la giornata a mano e chiama gli script con il percorso assoluto.
