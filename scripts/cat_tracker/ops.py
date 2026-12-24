@@ -414,8 +414,14 @@ def start_tracker(
             tasks.append(Task(status="open", text=text, ins=ins, outs=outs))
     if not tasks:
         raise TrackerError("start-tracker.py needs --text or --from")
+    created = not stream.is_dir()
     stream.mkdir(parents=True, exist_ok=True)
+    ignore = stream / ".gitignore"
+    if created:
+        ignore.write_text("*\n", encoding="utf-8")
     write_workday(path, new_workday(stream_slug(stream), day, tasks))
+    if created:
+        return f"{path}\nignored by git: {ignore}"
     return str(path)
 
 
