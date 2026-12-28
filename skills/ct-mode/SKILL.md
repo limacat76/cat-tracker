@@ -45,7 +45,6 @@ For the rest of the chat, turn the user's requests into the commands in [From re
 | Start a stream | skill [start-tracker](../start-tracker/SKILL.md) |
 | Run a task | skill [run-task](../run-task/SKILL.md) |
 | Add tasks or steps | skill [add-task](../add-task/SKILL.md) |
-| Add a task that is already finished | skill [add-task](../add-task/SKILL.md), with `--done` after its `--text` |
 | Import tasks from files | skill [import-task](../import-task/SKILL.md) |
 | Postpone work | skill [postpone-task](../postpone-task/SKILL.md) |
 | Close the day | skill [close-day](../close-day/SKILL.md) |
@@ -59,4 +58,4 @@ For the rest of the chat, turn the user's requests into the commands in [From re
 | Add an `out:` file | `python3 <scripts>/add-out.py --workday <file> --task <n> --out <file>` |
 | Merge the open days of a stream | `python3 <scripts>/merge-days.py --context <stream>`, after the user says yes |
 
-The shape of a workday, and what to read and write while you run a task, are in [references/workday-format.md](references/workday-format.md).
+The shape of a workday, and what goes in its `out:` files, are in [references/workday-format.md](references/workday-format.md).

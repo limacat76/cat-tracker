@@ -23,7 +23,7 @@ JIRA-910623/2026-12-28.md
 
 ## Steps
 
-1. Read [ct-mode](../ct-mode/SKILL.md), which says where `<scripts>` is, and [workday-format.md](../ct-mode/references/workday-format.md), which says what to read and what to write.
+1. Read [ct-mode](../ct-mode/SKILL.md), which says where `<scripts>` is, and [workday-format.md](../ct-mode/references/workday-format.md), which explains the lines of a workday and says where each result goes.
 2. Run `python3 <scripts>/show-tasks.py --workday <file>` and find the task with [Which task](#which-task).
 3. Read the `in:` files of the task and of the steps that you will run. Read no other file of the stream, and do not list its directory. The paths are relative to the directory of the workday.
 4. Do the work, and write the results to the `out:` files.
