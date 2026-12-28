@@ -53,6 +53,7 @@ In Claude Code the commands have the prefix `ct:`, for example `/ct:ct-mode`.
 - `close-day` closes one day and moves unfinished checkboxes.
 - `postpone-task` records work that leaves the current stream.
 - `add-task` adds tasks to a workday.
+- `import-task` imports tasks from files written in free form.
 - `start-tracker` creates a stream with one workday.
 
 `merge-days.py`, `check-task.py`, `add-out.py`, and `move-task.py` are scripts without a skill. `ct-mode` tells the agent when to run them.
@@ -66,6 +67,7 @@ Examples:
 ```text
 python3 scripts/start-tracker.py --context JIRA-910623 --day 2026-12-18 --text "review bozza.md" --out bozza.md
 python3 scripts/add-task.py --workday JIRA-910623/2026-12-18.md --text "next task"
+python3 scripts/add-task.py --workday JIRA-910623/2026-12-18.md --text "wash the hippo" --done --text "walk the goldfish"
 python3 scripts/add-task.py --workday JIRA-910623/2026-12-18.md --text "build first" --parent 1 --at 4
 python3 scripts/move-task.py --workday JIRA-910623/2026-12-18.md --task 3 --at 1
 python3 scripts/close-day.py --context JIRA-910623 --day 2026-12-18
@@ -94,6 +96,8 @@ python3 -m unittest discover -s tests
 ```
 
 Each test runs the scripts with a temporary home and a temporary working directory. The suite does not read this project's setup file or the developer's user setup. A test that checks a project override writes that override in its own temporary directory.
+
+`CAT_TRACKER_TODAY`, in the form `YYYY-MM-DD`, replaces the date of today in the scripts. Only the tests and `scripts/verify-examples.py` use it.
 
 ## Lint and format
 

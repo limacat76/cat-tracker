@@ -31,6 +31,7 @@ For the rest of the chat, turn the user's requests into the commands in [From re
 - **Numbers.** `--task` and `--parent` count the checkboxes from 1, in file order, steps included. Re-read the workday before you use a number, and again after every change.
 - **Position.** `--at` and `--parent` follow the same rules in `add-task.py` and `move-task.py`. `--at <n>` is the position among siblings, counted from 1. Without `--at`, the task goes last. With `--parent <n>`, the siblings are the steps of that task. Without `--parent`, they are the top-level tasks. A moved task leaves its old position first, and its steps move with it.
 - **Moves.** Move tasks yourself with `move-task.py`. Do not leave a move to the user.
+- **Reminders.** A task whose text ends with a date in parentheses, such as `call Gertie (2027-01-04)`, is a reminder. Do not do it before that date.
 - **Future activities.** Do not open `future-activities.md` or `future-activities/` during current work.
 - **Search.** To find the files of a stream, list its directory. Git usually ignores streams, and search tools based on ripgrep skip ignored files.
 - **Result.** Show the output of the script.
@@ -41,6 +42,8 @@ For the rest of the chat, turn the user's requests into the commands in [From re
 | --- | --- |
 | Start a stream | skill [start-tracker](../start-tracker/SKILL.md) |
 | Add tasks or steps | skill [add-task](../add-task/SKILL.md) |
+| Add a task that is already finished | skill [add-task](../add-task/SKILL.md), with `--done` after its `--text` |
+| Import tasks from files | skill [import-task](../import-task/SKILL.md) |
 | Postpone work | skill [postpone-task](../postpone-task/SKILL.md) |
 | Close the day | skill [close-day](../close-day/SKILL.md) |
 | See the open days | skill [find-open-days](../find-open-days/SKILL.md) |
