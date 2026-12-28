@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from .context import directories_below, resolve_context, stream_slug
@@ -99,7 +99,9 @@ def close_day(
     else:
         dest_day = next_working_day(source_day, working_days)
         if dest_day <= today():
-            dest_day = merge_destination(stream, working_days)
+            yesterday = today() - timedelta(days=1)
+            dest_day = next_working_day(yesterday, working_days)
+            dest_day = skip_closed_days(stream, dest_day, working_days)
     kept: list[Task] = []
     moved: list[Task] = []
     for task in source.tasks:
