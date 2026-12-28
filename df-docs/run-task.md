@@ -25,13 +25,15 @@
 |---|---|
 | Una riga con il numero, con o senza i due punti | Usa la casella con quel numero. Se il testo di quella casella è diverso, si ferma e chiede |
 | Una riga senza numero, o solo il testo | Cerca il testo nelle caselle di `show-tasks.py` |
-| Più righe | Esegue i task nell'ordine in cui sono incollati |
+| Più righe | Esegue solo le righe incollate, nel loro ordine. Vale anche per un task incollato con una parte dei suoi step |
 | Uno stream al posto della workday | Usa il giorno aperto dello stream |
 | Solo la workday o lo stream | Mostra le caselle aperte e chiede quale eseguire |
 
 **Requisito.** Il numero può indicare un task con step o un singolo step. Con un task con step l'agente esegue tutti gli step aperti, in ordine. Con uno step esegue solo quello, e legge la riga del task che lo contiene per capire il contesto.
 
 **Requisito.** In un giorno chiuso l'agente si ferma, lo dice e nomina il giorno aperto dello stream, se esiste.
+
+**Requisito.** Se il task indicato è già `- [x]`, l'agente non lo rifà e lo dice. Per rifarlo, l'utente chiede prima di [riaprirlo](script.md#check-taskpy---reopen). Se l'utente lo spunta mentre l'agente lavora, l'agente finisce e lo scrive nel riepilogo.
 
 ## Passi
 
