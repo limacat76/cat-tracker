@@ -31,6 +31,7 @@ def isolated_env(home: Path, extra: dict | None = None) -> dict[str, str]:
     merged["HOME"] = str(home)
     merged["GROK_HOME"] = str(home / "grok")
     merged["CLAUDE_CONFIG_DIR"] = str(home / "claude")
+    merged["CAT_TRACKER_TODAY"] = "2026-12-18"
     if extra:
         merged.update(extra)
     return merged
@@ -73,6 +74,217 @@ class PluginTests(unittest.TestCase):
         dest = self.tmp / name
         shutil.copytree(EXAMPLES / name, dest)
         return dest
+
+    def write_day(self, stream: Path, day: str, icon: str, *tasks: str) -> Path:
+        stream.mkdir(parents=True, exist_ok=True)
+        path = stream / f"{day}.md"
+        lines = [f"{stream.name} - {day} - {icon}", "", *tasks, ""]
+        path.write_text("\n".join(lines), encoding="utf-8")
+        return path
+
+    def run_on(self, today: str, name: str, *args: str, cwd: Path | None = None):
+        env = {**self.env, "CAT_TRACKER_TODAY": today}
+        return self.run_plugin(name, *args, cwd=cwd, env=env)
+
+    def task_lines(self, path: Path) -> list[str]:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        return [line for line in lines if line.lstrip().startswith("- [")]
+
+    def test_add_task_done_marks_only_the_preceding_text(self) -> None:
+        workday = self.write_day(self.tmp / "demo", "2026-12-28", "😺", "- [ ] old")
+        result = self.run_plugin(
+            "add-task.py",
+            "--workday",
+            str(workday),
+            "--text",
+            "wash the hippo",
+            "--out",
+            "report.md",
+            "--done",
+            "--text",
+            "walk the goldfish",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.task_lines(workday),
+            [
+                "- [ ] old",
+                "- [x] wash the hippo out: `report.md`",
+                "- [ ] walk the goldfish",
+            ],
+        )
+
+    def test_done_without_text_is_refused(self) -> None:
+        workday = self.write_day(self.tmp / "demo", "2026-12-28", "😺", "- [ ] old")
+        before = workday.read_bytes()
+        result = self.run_plugin(
+            "add-task.py", "--workday", str(workday), "--done", "--text", "x"
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr, "--done needs a preceding --text\n")
+        self.assertEqual(workday.read_bytes(), before)
+
+    def test_start_tracker_accepts_done(self) -> None:
+        stream = self.tmp / "demo"
+        result = self.run_plugin(
+            "start-tracker.py",
+            "--context",
+            str(stream),
+            "--text",
+            "wash the hippo",
+            "--done",
+            "--text",
+            "walk the goldfish",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.task_lines(stream / "2026-12-18.md"),
+            ["- [x] wash the hippo", "- [ ] walk the goldfish"],
+        )
+
+    def test_add_task_refuses_a_closed_day(self) -> None:
+        stream = self.tmp / "JIRA-910623"
+        workday = self.write_day(stream, "2026-12-28", "⭐️", "- [x] old")
+        before = workday.read_bytes()
+        args = ("add-task.py", "--workday", "JIRA-910623/2026-12-28.md", "--text", "x")
+
+        alone = self.run_plugin(*args, cwd=self.tmp)
+        self.assertEqual(alone.returncode, 1)
+        self.assertEqual(alone.stderr, "JIRA-910623/2026-12-28.md is closed\n")
+
+        self.write_day(stream, "2026-12-29", "😺", "- [ ] new")
+        with_open_day = self.run_plugin(*args, cwd=self.tmp)
+        self.assertEqual(with_open_day.returncode, 1)
+        self.assertEqual(
+            with_open_day.stderr,
+            "JIRA-910623/2026-12-28.md is closed; the open day is 2026-12-29\n",
+        )
+        self.assertEqual(workday.read_bytes(), before)
+
+    def test_start_tracker_refuses_a_second_open_day(self) -> None:
+        stream = self.tmp / "JIRA-910623"
+        self.write_day(stream, "2026-12-17", "😺", "- [ ] old")
+        for day in ((), ("--day", "2026-12-21")):
+            with self.subTest(day=day):
+                result = self.run_plugin(
+                    "start-tracker.py", "--context", str(stream), "--text", "x", *day
+                )
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(
+                    result.stderr,
+                    "JIRA-910623 already has an open day: 2026-12-17\n",
+                )
+        self.assertEqual(
+            [path.name for path in stream.iterdir()],
+            ["2026-12-17.md"],
+        )
+
+    def test_start_tracker_without_day_skips_closed_days(self) -> None:
+        cases = (
+            ("2026-12-18", (), "2026-12-18"),
+            ("2026-12-19", (), "2026-12-19"),
+            ("2026-12-18", ("2026-12-18",), "2026-12-21"),
+            ("2026-12-18", ("2026-12-18", "2026-12-21"), "2026-12-22"),
+        )
+        for number, (today, closed, expected) in enumerate(cases):
+            with self.subTest(today=today, closed=closed):
+                stream = self.tmp / f"demo-{number}"
+                for day in closed:
+                    self.write_day(stream, day, "⭐️", "- [x] old")
+                result = self.run_on(
+                    today, "start-tracker.py", "--context", str(stream), "--text", "x"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    self.task_lines(stream / f"{expected}.md"), ["- [ ] x"]
+                )
+
+    def test_start_tracker_ignores_dated_notes_of_other_tools(self) -> None:
+        stream = self.tmp / "notes"
+        stream.mkdir()
+        note = stream / "2026-12-17.md"
+        note.write_text("# Cose da fare 🐶\n\n- [ ] x\n", encoding="utf-8")
+        result = self.run_plugin(
+            "start-tracker.py", "--context", str(stream), "--text", "x"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((stream / "2026-12-18.md").is_file())
+
+    def test_close_day_late_never_moves_work_to_the_past(self) -> None:
+        cases = (
+            ("2026-12-17", (), "2026-12-18"),
+            ("2026-12-28", (), "2026-12-28"),
+            ("2026-12-27", (), "2026-12-28"),
+            ("2026-12-28", ("2026-12-28",), "2026-12-29"),
+            ("2026-12-18", ("2026-12-18",), "2026-12-21"),
+        )
+        for number, (today, closed, expected) in enumerate(cases):
+            with self.subTest(today=today, closed=closed):
+                stream = self.tmp / f"late-{number}"
+                self.write_day(stream, "2026-12-17", "😺", "- [ ] x")
+                for day in closed:
+                    self.write_day(stream, day, "⭐️", "- [x] old")
+                result = self.run_on(
+                    today,
+                    "close-day.py",
+                    "--context",
+                    str(stream),
+                    "--day",
+                    "2026-12-17",
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, f"closed 2026-12-17 -> {expected}\n")
+                self.assertEqual(
+                    self.task_lines(stream / f"{expected}.md"), ["- [ ] x"]
+                )
+
+    def test_searches_skip_hidden_directories_and_node_modules(self) -> None:
+        for parent in (".claude/worktrees/copy", "node_modules/pkg", "work"):
+            self.write_day(
+                self.tmp / parent / "demo", "2026-12-18", "😺", "- [ ] wash the hippo"
+            )
+        self.write_day(
+            self.tmp / "work" / "future-activities", "2026-12-18", "😺", "- [ ] x"
+        )
+        for start in (self.tmp, self.tmp / ".claude" / "worktrees" / "copy"):
+            with self.subTest(start=start):
+                listed = self.run_plugin("find-open-days.py", cwd=start)
+                self.assertEqual(listed.returncode, 0, listed.stderr)
+                self.assertEqual(listed.stdout, "demo\n")
+
+        by_slug = self.run_plugin(
+            "postpone-task.py", "--context", "demo", "--text", "later", cwd=self.tmp
+        )
+        self.assertEqual(by_slug.returncode, 0, by_slug.stderr)
+        self.assertTrue((self.tmp / "work/demo/future-activities/later.md").is_file())
+
+        by_path = self.run_plugin(
+            "postpone-task.py",
+            "--context",
+            "node_modules/pkg/demo",
+            "--text",
+            "later",
+            cwd=self.tmp,
+        )
+        self.assertEqual(by_path.returncode, 0, by_path.stderr)
+
+    def test_slug_search_works_from_inside_a_hidden_directory(self) -> None:
+        start = self.tmp / ".claude" / "worktrees" / "copy"
+        self.write_day(start / "work" / "demo", "2026-12-18", "😺", "- [ ] x")
+        result = self.run_plugin(
+            "postpone-task.py", "--context", "demo", "--text", "later", cwd=start
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_find_open_days_lists_a_symlinked_stream(self) -> None:
+        elsewhere = Path(tempfile.mkdtemp())
+        try:
+            self.write_day(elsewhere / "demo", "2026-12-18", "😺", "- [ ] x")
+            (self.tmp / "link").symlink_to(elsewhere / "demo")
+            listed = self.run_plugin("find-open-days.py", cwd=self.tmp)
+            self.assertEqual(listed.stdout, "demo\n", listed.stderr)
+        finally:
+            shutil.rmtree(elsewhere)
 
     def test_help_shows_the_script_file_name(self) -> None:
         env = isolated_env(self.home, {"PYTHON_COLORS": "0"})
@@ -289,18 +501,8 @@ class PluginTests(unittest.TestCase):
             "old open",
             env=self.env,
         )
-        second = self.run_plugin(
-            "start-tracker.py",
-            "--context",
-            str(stream),
-            "--day",
-            "2026-12-18",
-            "--text",
-            "today open",
-            env=self.env,
-        )
         self.assertEqual(first.returncode, 0, first.stderr)
-        self.assertEqual(second.returncode, 0, second.stderr)
+        self.write_day(stream, "2026-12-18", "😺", "- [ ] today open")
         listed = self.run_plugin(
             "find-open-days.py", "--path", str(self.tmp), env=self.env
         )

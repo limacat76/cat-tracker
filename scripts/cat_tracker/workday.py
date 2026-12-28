@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from .errors import TrackerError
+from .errors import NotAWorkdayError, TrackerError
 
 OPEN_ICON = "😺"
 CLOSED_ICON = "⭐️"
@@ -128,10 +128,10 @@ def parse_workday(path: Path) -> Workday:
     raw = path.read_text(encoding="utf-8")
     lines = raw.splitlines()
     if not lines:
-        raise TrackerError(f"{path} is empty")
+        raise NotAWorkdayError(f"{path} is empty")
     match = HEADLINE_RE.match(lines[0])
     if not match:
-        raise TrackerError(f"{path} has no headline")
+        raise NotAWorkdayError(f"{path} has no headline")
     icon = match.group("icon")
     if icon != OPEN_ICON and icon not in CLOSED_ICONS:
         raise TrackerError(f"{path} has unknown headline icon {icon}")
