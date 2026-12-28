@@ -46,7 +46,7 @@ python3 <scripts>/check-task.py --workday JIRA-910623/2026-12-28.md --task 2 --r
 reopened task 2: open the merge requests
 ```
 
-**Proposta.** Negli altri casi:
+**Requisito.** Negli altri casi:
 
 | Caso | Con `--reopen` |
 |---|---|
@@ -54,7 +54,7 @@ reopened task 2: open the merge requests
 | `- [-]` | errore, il file non cambia |
 | Giorno chiuso | errore con il nome del giorno aperto, come `add-task.py`, e il file non cambia |
 
-**Proposta.** La tabella dei comandi di `ct-mode` riceve una riga per `--reopen`.
+**Requisito.** La tabella dei comandi di `ct-mode` riceve una riga per `--reopen`.
 
 ## Caselle dopo una modifica
 
