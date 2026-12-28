@@ -18,7 +18,7 @@ MAIN_BRANCH = "main"
 # For one session: dollars in Claude Code, turns in Grok Build.
 LIMITS = Limits(usd=1.0, turns=60)
 BUDGET = 5.0  # for each branch, in USD
-RUN_COST = 0.20  # the estimate, until there are saved runs
+RUN_COST = 0.08  # the average of the first 27 runs, until there are saved runs
 # The skills can write ~/.claude/cat-tracker-setup.md. The runner cannot watch ~/.claude,
 # because Claude Code changes it in every session. The checks of setup-cat-tracker look
 # for the command that writes that file.
