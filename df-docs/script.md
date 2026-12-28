@@ -28,10 +28,10 @@ python3 <scripts>/show-tasks.py --workday JIRA-910623/2026-12-28.md
 
 ```text
 JIRA-910623 - 2026-12-28 - 😺
-- [ ] 1 publish the merge requests in: `review.md`
-  - [x] 2 open the merge requests
-  - [ ] 3 if a pipeline fails, find the cause
-- [ ] 4 wash the hippo
+- [ ] 1: publish the merge requests in: `review.md`
+  - [x] 2: open the merge requests
+  - [ ] 3: if a pipeline fails, find the cause
+- [ ] 4: wash the hippo
 ```
 
 ## `check-task.py --reopen`
@@ -68,6 +68,6 @@ reopened task 2: open the merge requests
 checked task 2: open the merge requests
 
 JIRA-910623 - 2026-12-28 - 😺
-- [ ] 1 publish the merge requests in: `review.md`
-  - [x] 2 open the merge requests
+- [ ] 1: publish the merge requests in: `review.md`
+  - [x] 2: open the merge requests
 ```

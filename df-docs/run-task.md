@@ -4,7 +4,7 @@
 
 ```text
 /poteto-mode JIRA-910623/2026-12-28.md
-- [ ] 48 morto che parla
+- [ ] 48: morto che parla
 ```
 
 **Requisito.** Le regole per eseguire il task stanno in una skill nuova, `ct:run-task`. L'agente ci arriva da `ct-mode`, a cui lo mandano le [istruzioni in fondo alla workday](istruzioni-agente.md#in-fondo-alla-workday) e la [descrizione di `ct-mode`](istruzioni-agente.md#descrizione-di-ct-mode).
@@ -23,7 +23,7 @@
 
 | L'utente dà | Che cosa fa l'agente |
 |---|---|
-| Una riga con il numero | Usa la casella con quel numero. Se il testo di quella casella è diverso, si ferma e chiede |
+| Una riga con il numero, con o senza i due punti | Usa la casella con quel numero. Se il testo di quella casella è diverso, si ferma e chiede |
 | Una riga senza numero, o solo il testo | Cerca il testo nelle caselle di `show-tasks.py` |
 | Più righe | Esegue i task nell'ordine in cui sono incollati |
 | Uno stream al posto della workday | Usa il giorno aperto dello stream |

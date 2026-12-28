@@ -1,10 +1,10 @@
 # Numeri dei task
 
-**Requisito.** Ogni casella della workday ha un numero, scritto nel file prima del testo:
+**Requisito.** Ogni casella della workday ha un numero, scritto nel file prima del testo e seguito dai due punti:
 
 ```markdown
-- [ ] 48 morto che parla
-- [ ] 50 un numero tondo
+- [ ] 48: morto che parla
+- [ ] 50: un numero tondo
 ```
 
 **Perché.** L'utente indica un task incollando la sua riga nel prompt, e il numero è già nella riga. Oggi l'agente calcola i numeri a mano, e con un numero sbagliato `check-task.py` spunta un altro task senza dare errore.
@@ -12,15 +12,19 @@
 **Requisito.** Anche gli step hanno il loro numero. Dentro una workday ogni numero compare una volta sola, e non cambia quando i task si aggiungono, si spostano o si cancellano. `--task` e `--parent` ricevono quel numero.
 
 ```markdown
-- [ ] 1 publish the merge requests in: `review.md`
-  - [ ] 2 open the merge requests
-  - [ ] 3 if a pipeline fails, find the cause
-- [ ] 4 wash the hippo
+- [ ] 1: publish the merge requests in: `review.md`
+  - [ ] 2: open the merge requests
+  - [ ] 3: if a pipeline fails, find the cause
+- [ ] 4: wash the hippo
 ```
 
 **Requisito.** Un task nuovo prende il numero dopo il più alto della workday, in qualunque posizione entri. In uno stream nuovo i numeri partono da 1.
 
-**Requisito.** Il numero è fatto di sole cifre, non comincia con 0, ed è seguito da uno spazio e dal testo. Non fa parte del testo: gli script lo scrivono da soli, e quello che arriva con `--text` è sempre testo.
+**Requisito.** Il numero è fatto di sole cifre e non comincia con 0. Dopo vengono i due punti, uno spazio e il testo. Senza i due punti e lo spazio, le cifre sono testo.
+
+**Perché.** Un testo può iniziare con un numero, come "3 ippopotami da lavare", e resta intero anche quando il task passa a un altro giorno e cambia numero.
+
+**Requisito.** Il numero non fa parte del testo: gli script lo scrivono da soli, e quello che arriva con `--text` è sempre testo.
 
 ## Workday già aperta senza numeri
 
@@ -38,11 +42,16 @@
 
 | Riga scritta a mano | Riga dopo lo script |
 |---|---|
-| `- [ ] lavare l'ippopotamo` | `- [ ] 51 lavare l'ippopotamo` |
-| `- [ ] 48 morto che canta`, sotto la riga che ha già il 48 | `- [ ] 51 48 morto che canta` |
-| `- [ ] 007 al lavoro` | `- [ ] 51 007 al lavoro` |
+| `- [ ] lavare l'ippopotamo` | `- [ ] 51: lavare l'ippopotamo` |
+| `- [ ] 3 ippopotami da lavare` | `- [ ] 51: 3 ippopotami da lavare` |
+| `- [ ] 3: ippopotami da lavare` | resta uguale: è il task 3, "ippopotami da lavare" |
+| `- [ ] 48 morto che canta` | `- [ ] 51: 48 morto che canta` |
+| `- [ ] 007 al lavoro` | `- [ ] 51: 007 al lavoro` |
+| `- [ ] 10:30 chiamare Gertie` | `- [ ] 51: 10:30 chiamare Gertie` |
 
-Edge case corretto. Bello.
+**Proposta.** Se una riga scritta a mano ripete un numero già usato più in alto, con i due punti, riceve un numero nuovo al posto del suo: `- [ ] 48: morto che canta` diventa `- [ ] 51: morto che canta`.
+
+**Perché.** È il caso di chi copia una riga e ne cambia il testo.
 
 ## Tra una workday e l'altra
 

@@ -29,7 +29,7 @@
 | Oggetto | Caso |
 |---|---|
 | Testo dei task | Ogni riga della [tabella](testo-dei-task.md), con una modifica alla workday e il confronto della riga riscritta |
-| Numeri | Workday aperta senza numeri. Righe tagliate a mano: con le sole caselle 48 e 50, `--task 50` spunta la 50, `--task 49` dà errore, un task nuovo prende il 51. Ogni riga della [tabella delle righe a mano](numeri.md#modifiche-a-mano) e della [tabella degli script](numeri.md#tra-una-workday-e-laltra) |
+| Numeri | Workday aperta senza numeri. Righe tagliate a mano: con le sole caselle 48 e 50, `--task 50` spunta la 50, `--task 49` dà errore, un task nuovo prende il 51. "3 ippopotami da lavare" resta intero dopo un `merge-days.py` in cui il task cambia numero. Una riga copiata a mano con lo stesso numero. Ogni riga della [tabella delle righe a mano](numeri.md#modifiche-a-mano) e della [tabella degli script](numeri.md#tra-una-workday-e-laltra) |
 | `add-in.py` | File aggiunto a un task con e senza `out:`, file già presente |
 | `show-tasks.py` | Numeri di un albero a tre livelli, giorno chiuso con e senza numeri |
 | Caselle dopo una modifica | Ogni script con `--workday` stampa le caselle nello stato dopo la modifica |
