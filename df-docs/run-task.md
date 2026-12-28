@@ -1,12 +1,19 @@
 # `run-task`
 
-**Requisito.** La skill `ct:run-task` riceve una workday e il numero di un task, ed esegue quel task:
+**Proposta.** La skill `ct:run-task` riceve una workday e il numero di un task, ed esegue quel task:
 
 ```text
 /ct:run-task JIRA-910623/2026-12-28.md 9
 ```
 
 **Perché.** L'utente non deve copiare il blocco del task nel prompt.
+
+Non cambio la forma d'uso del plugin. O mi metti il numero nel file che diventa "- [ ] 48 morto che parla" o nulla. Inoltre deve accettare 
+
+```
+/poteto-mode FILE
+- [ ] 48 morto che parla
+```
 
 ## Che cosa riceve
 
