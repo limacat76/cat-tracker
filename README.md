@@ -53,10 +53,11 @@ In Claude Code the commands have the prefix `ct:`, for example `/ct:ct-mode`.
 - `close-day` closes one day and moves unfinished checkboxes.
 - `postpone-task` records work that leaves the current stream.
 - `add-task` adds tasks to a workday.
+- `run-task` runs one task of a workday.
 - `import-task` imports tasks from files written in free form.
 - `start-tracker` creates a stream with one workday.
 
-`merge-days.py`, `check-task.py`, `add-out.py`, and `move-task.py` are scripts without a skill. `ct-mode` tells the agent when to run them.
+`merge-days.py`, `check-task.py`, `add-in.py`, `add-out.py`, `move-task.py`, and `show-tasks.py` are scripts without a skill. `ct-mode` tells the agent when to run them.
 
 ## Instructions for agents
 
@@ -75,11 +76,14 @@ python3 scripts/find-open-days.py --path .
 python3 scripts/merge-days.py --context JIRA-910623
 python3 scripts/postpone-task.py --context JIRA-910623 --text "later work"
 python3 scripts/check-task.py --workday JIRA-910623/2026-12-18.md --task 1
+python3 scripts/check-task.py --workday JIRA-910623/2026-12-18.md --task 1 --reopen
+python3 scripts/show-tasks.py --workday JIRA-910623/2026-12-18.md
+python3 scripts/add-in.py --workday JIRA-910623/2026-12-18.md --task 1 --in formula.md
 python3 scripts/add-out.py --workday JIRA-910623/2026-12-18.md --task 1 --out notes.md
 python3 scripts/setup-cat-tracker.py --show
 ```
 
-`--context` is a stream directory path, or a slug when that directory is unambiguous.
+`--context` is a stream directory path, or a slug when that directory is unambiguous. `--task` and `--parent` take the number written in front of the task.
 
 Without a setup file, working days are Monday to Friday. See `setup-cat-tracker.py`.
 

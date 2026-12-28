@@ -1,6 +1,6 @@
 {
   "name": "ct",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Lightweight work tracking with workday files, skills, and Python scripts.",
   "skills": [
     "./skills"

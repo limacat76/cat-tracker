@@ -13,10 +13,11 @@ Add tasks to the open day of a stream. A task is something to do now, or a [remi
 
 1. Find the open day of the stream. If no day is open, create one with `python3 <scripts>/start-tracker.py --context <stream path> --text "<short text>"`, without `--day`. The script chooses the day. The new day already contains the task. Add only its steps, if it has any.
 2. Run `python3 <scripts>/add-task.py --workday <file> --text "<short text>"`. Repeat `--text` for more than one task.
-3. After each `--text`, pass `--in` and `--out` with the files that the user named for that task.
-4. If a task is already finished, pass `--done` after its `--text`. The script writes it as `- [x]`. `--done` applies only to the `--text` before it.
-5. To add steps under a task, pass `--parent <n>`.
-6. To insert at a position, pass `--at <n>`. Several `--text` values enter in order from that position.
+3. `--text` contains only the text of the task, without a number. The script writes the number.
+4. After each `--text`, pass `--in` and `--out` with the files that the user named for that task.
+5. If a task is already finished, pass `--done` after its `--text`. The script writes it as `- [x]`. `--done` applies only to the `--text` before it.
+6. To add steps under a task, pass `--parent <n>`, with the number written in the line of that task.
+7. To insert at a position, pass `--at <n>`. Several `--text` values enter in order from that position.
 
 The script refuses a closed day. The error names the open day of the stream, if there is one. Write the task there. If there is none, create the day as in step 1.
 
@@ -37,9 +38,9 @@ python3 <scripts>/add-task.py --workday JIRA-910623/2026-12-28.md --text "wash t
 | A text that is somewhere else, such as a comment, a message, or a page | Its id or its link |
 
 ```markdown
-- [ ] after the merge request lands
-  - [ ] run task 11 of the plan with the tdd skill in: `plan.md`
-  - [ ] answer comment 1852697
+- [ ] 1: after the merge request lands
+  - [ ] 2: run task 11 of the plan with the tdd skill in: `plan.md`
+  - [ ] 3: answer comment 1852697
 ```
 
 ## Reminders
@@ -47,8 +48,8 @@ python3 <scripts>/add-task.py --workday JIRA-910623/2026-12-28.md --text "wash t
 A reminder is a task with a date, such as "remind me on Monday to call Gertie". Write the full date in parentheses at the end of the text. Turn "Monday" into that date.
 
 ```markdown
-- [ ] wash the hippo
-- [ ] call Gertie (2027-01-04)
+- [ ] 1: wash the hippo
+- [ ] 2: call Gertie (2027-01-04)
 ```
 
 - A reminder is always a top-level task. Do not pass `--parent`.
