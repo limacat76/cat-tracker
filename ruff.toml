@@ -1,1 +1,5 @@
 target-version = "py310"
+
+[format]
+# Copies of the ddt template. They stay the same as the original, so that its corrections need no merge.
+exclude = ["evals/run.py", "evals/case.py", "evals/harnesses.py", "tests/test_evals.py"]
