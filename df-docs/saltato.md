@@ -1,6 +1,8 @@
 # Stato "saltato"
 
-**Requisito.** Una casella può essere saltata: il lavoro non era necessario e nessuno l'ha fatto. `close-day.py` la tratta come conclusa, e la casella resta nel giorno chiuso.
+**Proposta.** Una casella può essere saltata: il lavoro non era necessario e nessuno l'ha fatto. `close-day.py` la tratta come conclusa, e la casella resta nel giorno chiuso.
+
+Se è saltato o bloccato rimane vuoto.
 
 **Perché.** Uno step come "se una pipeline fallisce, cercare la causa" serve solo se qualcosa va storto. Senza questo stato passa al giorno dopo, oppure si spunta un lavoro mai fatto.
 

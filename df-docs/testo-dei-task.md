@@ -4,7 +4,7 @@
 
 **Perché.** Oggi il resto della frase sparisce senza errori alla prima modifica della workday. "controllare in: quale ordine vanno le MR" diventa "controllare".
 
-**Proposta.** Un marcatore vale solo se, dopo i suoi percorsi, la riga finisce oppure continua con `out:` e i suoi percorsi. Tra i percorsi e in fondo alla riga sono ammessi spazi, virgole, punti e punti e virgola. Se dopo i percorsi ci sono altre parole, tutta la riga è testo.
+**Requisito.** Un marcatore vale solo se, dopo i suoi percorsi, la riga finisce oppure continua con `out:` e i suoi percorsi. Tra i percorsi e in fondo alla riga sono ammessi spazi, virgole, punti e punti e virgola. Se dopo i percorsi ci sono altre parole, tutta la riga è testo.
 
 **Perché.** Con il solo controllo sul backtick, ``controllare in: `a.md` quale ordine`` perde "quale ordine".
 

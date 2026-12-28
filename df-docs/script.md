@@ -26,7 +26,7 @@ python3 <scripts>/show-tasks.py --workday JIRA-910623/2026-12-28.md
 
 **Perché.** Oggi l'agente calcola i numeri a mano. Con un numero sbagliato `check-task.py` spunta un altro task senza dare errore.
 
-**Proposta.** La prima riga è la headline. Poi c'è una riga per casella: il numero allineato a destra, uno spazio e la riga della workday con il suo rientro. Le istruzioni in fondo alla workday restano fuori. Lo script legge anche un giorno chiuso.
+**Requisito.** La prima riga è la headline. Poi c'è una riga per casella: il numero allineato a destra, uno spazio e la riga della workday con il suo rientro. Le istruzioni in fondo alla workday restano fuori. Lo script legge anche un giorno chiuso.
 
 ```text
 JIRA-910623 - 2026-12-28 - 😺
@@ -42,7 +42,7 @@ JIRA-910623 - 2026-12-28 - 😺
 
 **Perché.** L'agente ha già i numeri nuovi e non rilegge il file per ricavarli.
 
-**Proposta.** Vale per gli script che ricevono `--workday`: `add-task.py`, `add-in.py`, `add-out.py`, `check-task.py` e `move-task.py`. La prima riga resta il messaggio dello script. Poi c'è una riga vuota e l'output di `show-tasks.py`:
+**Requisito.** Vale per gli script che ricevono `--workday`: `add-task.py`, `add-in.py`, `add-out.py`, `check-task.py` e `move-task.py`. La prima riga resta il messaggio dello script. Poi c'è una riga vuota e l'output di `show-tasks.py`:
 
 ```text
 checked task 2: open the merge requests
