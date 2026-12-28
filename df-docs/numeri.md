@@ -18,7 +18,9 @@
 - [ ] 4: wash the hippo
 ```
 
-**Requisito.** Un task nuovo prende il numero dopo il più alto della workday, in qualunque posizione entri. In uno stream nuovo i numeri partono da 1.
+**Requisito.** Un task nuovo prende il numero dopo il più alto della workday, in qualunque posizione entri. I numeri partono da 1 in uno stream nuovo, e anche in una workday nuova di uno stream esistente, se non riceve task da un altro giorno.
+
+**Requisito.** Il rapporto tra i numeri e `--at` lo decide chi implementa.
 
 **Requisito.** Il numero è fatto di sole cifre e non comincia con 0. Dopo vengono i due punti, uno spazio e il testo. Senza i due punti e lo spazio, le cifre sono testo.
 
