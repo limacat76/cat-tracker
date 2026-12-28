@@ -1,28 +1,32 @@
 # `run-task`
 
-**Proposta.** La skill `ct:run-task` riceve una workday e il numero di un task, ed esegue quel task:
+**Requisito.** L'utente indica il task con il file della workday e la riga incollata, anche insieme al comando di un'altra skill:
 
 ```text
-/ct:run-task JIRA-910623/2026-12-28.md 9
-```
-
-**Perché.** L'utente non deve copiare il blocco del task nel prompt.
-
-Non cambio la forma d'uso del plugin. O mi metti il numero nel file che diventa "- [ ] 48 morto che parla" o nulla. Inoltre deve accettare 
-
-```
-/poteto-mode FILE
+/poteto-mode JIRA-910623/2026-12-28.md
 - [ ] 48 morto che parla
 ```
 
+**Proposta.** Le regole per eseguire il task stanno in una skill nuova, `ct:run-task`. L'agente ci arriva da `ct-mode`, a cui lo mandano le [istruzioni in fondo alla workday](istruzioni-agente.md#in-fondo-alla-workday) e la [descrizione di `ct-mode`](istruzioni-agente.md#descrizione-di-ct-mode).
+
+**Proposta.** La skill si può anche chiamare con la workday e il [numero](numeri.md) scritto nella riga:
+
+```text
+/ct:run-task JIRA-910623/2026-12-28.md 48
+```
+
+**Proposta.** `run-task` dice che cosa leggere, dove scrivere e quando spuntare. Se il prompt o il testo del task nomina un'altra skill, come `poteto-mode` o `tdd`, è quella a dire come fare il lavoro.
+
 ## Che cosa riceve
 
-**Proposta.** La skill accetta anche le forme incomplete:
+**Proposta.** L'agente trova il task così:
 
 | L'utente dà | Che cosa fa l'agente |
 |---|---|
+| Una riga con il numero | Usa la casella con quel numero. Se il testo di quella casella è diverso, si ferma e chiede |
+| Una riga senza numero, o solo il testo | Cerca il testo nelle caselle di `show-tasks.py` |
+| Più righe | Esegue i task nell'ordine in cui sono incollati |
 | Uno stream al posto della workday | Usa il giorno aperto dello stream |
-| Il testo del task al posto del numero, anche come blocco incollato | Lo cerca nelle caselle di `show-tasks.py` |
 | Solo la workday o lo stream | Mostra le caselle aperte e chiede quale eseguire |
 
 **Proposta.** Il numero può indicare un task con step o un singolo step. Con un task con step l'agente esegue tutti gli step aperti, in ordine. Con uno step esegue solo quello, e legge la riga del task che lo contiene per capire il contesto.
@@ -37,11 +41,15 @@ Non cambio la forma d'uso del plugin. O mi metti il numero nel file che diventa 
 2. Eseguire `show-tasks.py` e trovare il task.
 3. Leggere i file `in:` del task e degli step da eseguire.
 4. Fare il lavoro e scrivere i risultati nei file `out:`.
-5. Spuntare ogni step appena è finito e verificato. [Saltare](saltato.md#quando-si-salta) quelli condizionali che non servono.
-6. Spuntare il task quando tutti i suoi step sono conclusi.
-7. Riportare all'utente il risultato, i file scritti e gli step saltati o rimasti aperti.
+5. Spuntare ogni step appena è finito e verificato. Lasciare vuoti gli step [saltati o bloccati](#step-saltati-o-bloccati).
+6. Spuntare il task quando tutti i suoi step sono spuntati.
+7. Riportare all'utente il risultato, i file scritti e gli step rimasti vuoti, con il motivo.
 
-**Proposta.** `run-task` dice che cosa leggere, dove scrivere e quando spuntare. Se il testo del task o l'utente nomina un'altra skill, come `tdd`, è quella a dire come fare il lavoro.
+## Step saltati o bloccati
+
+**Requisito.** Uno step saltato o bloccato resta vuoto, `- [ ]`.
+
+**Proposta.** Uno step è saltato quando dipende da una condizione che non si è verificata, come "se una pipeline fallisce, cercare la causa". È bloccato quando adesso non si può fare, per esempio perché manca un file `in:`. In tutti e due i casi resta vuoto anche il task che lo contiene.
 
 ## Descrizione
 
