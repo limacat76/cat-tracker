@@ -42,4 +42,4 @@
 - Il risultato è nel file `out:`.
 - Gli step fatti sono `- [x]`. Lo step condizionale resta `- [ ]`, e la risposta dice perché.
 
-**Proposta.** La prova si ripete con il comando di un'altra skill all'inizio del prompt. È una skill minima, scritta nella directory temporanea.
+**Requisito.** La prova si ripete con il comando di un'altra skill all'inizio del prompt. È una skill minima, scritta nella directory temporanea.
