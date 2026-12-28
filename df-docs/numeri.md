@@ -49,7 +49,7 @@
 | `- [ ] 007 al lavoro` | `- [ ] 51: 007 al lavoro` |
 | `- [ ] 10:30 chiamare Gertie` | `- [ ] 51: 10:30 chiamare Gertie` |
 
-**Proposta.** Se una riga scritta a mano ripete un numero già usato più in alto, con i due punti, riceve un numero nuovo al posto del suo: `- [ ] 48: morto che canta` diventa `- [ ] 51: morto che canta`.
+**Requisito.** Se una riga scritta a mano ripete un numero già usato più in alto, con i due punti, riceve un numero nuovo al posto del suo: `- [ ] 48: morto che canta` diventa `- [ ] 51: morto che canta`.
 
 **Perché.** È il caso di chi copia una riga e ne cambia il testo.
 
