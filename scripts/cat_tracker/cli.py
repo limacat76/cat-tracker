@@ -5,7 +5,7 @@ import sys
 
 from .errors import TrackerError
 from .ops import (
-    add_out,
+    add_files,
     add_task,
     check_task,
     close_day,
@@ -13,11 +13,12 @@ from .ops import (
     merge_days,
     move_task,
     postpone_task,
+    show_tasks,
     start_tracker,
     write_setup,
 )
 from .setup import DEFAULT_DAYS, detect_harness, resolve_setup
-from .workday import Task
+from .workday import Task, parse_task_body
 
 
 def run(handler) -> int:
@@ -27,6 +28,7 @@ def run(handler) -> int:
         print(exc, file=sys.stderr)
         return 1
     if result:
+        sys.stdout.reconfigure(errors="replace")
         print(result)
     return 0
 
@@ -73,7 +75,9 @@ def parse_tasks(
         filtered.append(token)
         index += 1
     args = parser.parse_args(filtered)
-    return args, tasks
+    return args, [
+        Task(task.status, *parse_task_body(task.render_body())) for task in tasks
+    ]
 
 
 def close_day_main(argv: list[str] | None = None) -> int:
@@ -133,6 +137,13 @@ def start_tracker_main(argv: list[str] | None = None) -> int:
     return run(handler)
 
 
+def show_tasks_main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--workday", required=True)
+    args = parser.parse_args(argv)
+    return run(lambda: show_tasks(args.workday))
+
+
 def move_task_main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--workday", required=True)
@@ -147,17 +158,18 @@ def check_task_main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--workday", required=True)
     parser.add_argument("--task", type=int, required=True)
+    parser.add_argument("--reopen", action="store_true")
     args = parser.parse_args(argv)
-    return run(lambda: check_task(args.workday, args.task))
+    return run(lambda: check_task(args.workday, args.task, args.reopen))
 
 
-def add_out_main(argv: list[str] | None = None) -> int:
+def add_files_main(marker: str, argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--workday", required=True)
     parser.add_argument("--task", type=int, required=True)
-    parser.add_argument("--out", dest="outs", nargs="+", required=True)
+    parser.add_argument(f"--{marker}", dest="files", nargs="+", required=True)
     args = parser.parse_args(argv)
-    return run(lambda: add_out(args.workday, args.task, args.outs))
+    return run(lambda: add_files(args.workday, args.task, marker, args.files))
 
 
 def setup_main(argv: list[str] | None = None) -> int:

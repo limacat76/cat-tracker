@@ -90,6 +90,12 @@ class PluginTests(unittest.TestCase):
         lines = path.read_text(encoding="utf-8").splitlines()
         return [line for line in lines if line.lstrip().startswith("- [")]
 
+    def open_day(self, *tasks: str) -> Path:
+        return self.write_day(self.tmp / "demo", "2026-12-28", "😺", *tasks)
+
+    def on_day(self, name: str, workday: Path, *args: str):
+        return self.run_plugin(name, "--workday", str(workday), *args)
+
     def test_add_task_done_marks_only_the_preceding_text(self) -> None:
         workday = self.write_day(self.tmp / "demo", "2026-12-28", "😺", "- [ ] old")
         result = self.run_plugin(
@@ -108,9 +114,9 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(
             self.task_lines(workday),
             [
-                "- [ ] old",
-                "- [x] wash the hippo out: `report.md`",
-                "- [ ] walk the goldfish",
+                "- [ ] 1: old",
+                "- [x] 2: wash the hippo out: `report.md`",
+                "- [ ] 3: walk the goldfish",
             ],
         )
 
@@ -139,27 +145,32 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             self.task_lines(stream / "2026-12-18.md"),
-            ["- [x] wash the hippo", "- [ ] walk the goldfish"],
+            ["- [x] 1: wash the hippo", "- [ ] 2: walk the goldfish"],
         )
 
-    def test_add_task_refuses_a_closed_day(self) -> None:
-        stream = self.tmp / "JIRA-910623"
-        workday = self.write_day(stream, "2026-12-28", "⭐️", "- [x] old")
-        before = workday.read_bytes()
-        args = ("add-task.py", "--workday", "JIRA-910623/2026-12-28.md", "--text", "x")
+    def test_add_task_and_reopen_refuse_a_closed_day(self) -> None:
+        for name, *args in (
+            ("add-task.py", "--text", "x"),
+            ("check-task.py", "--task", "1", "--reopen"),
+        ):
+            with self.subTest(script=name):
+                stream = self.tmp / name / "JIRA-910623"
+                workday = self.write_day(stream, "2026-12-28", "⭐️", "- [x] old")
+                before = workday.read_bytes()
+                command = (name, "--workday", "JIRA-910623/2026-12-28.md", *args)
 
-        alone = self.run_plugin(*args, cwd=self.tmp)
-        self.assertEqual(alone.returncode, 1)
-        self.assertEqual(alone.stderr, "JIRA-910623/2026-12-28.md is closed\n")
+                alone = self.run_plugin(*command, cwd=stream.parent)
+                self.assertEqual(alone.returncode, 1)
+                self.assertEqual(alone.stderr, "JIRA-910623/2026-12-28.md is closed\n")
 
-        self.write_day(stream, "2026-12-29", "😺", "- [ ] new")
-        with_open_day = self.run_plugin(*args, cwd=self.tmp)
-        self.assertEqual(with_open_day.returncode, 1)
-        self.assertEqual(
-            with_open_day.stderr,
-            "JIRA-910623/2026-12-28.md is closed; the open day is 2026-12-29\n",
-        )
-        self.assertEqual(workday.read_bytes(), before)
+                self.write_day(stream, "2026-12-29", "😺", "- [ ] new")
+                with_open_day = self.run_plugin(*command, cwd=stream.parent)
+                self.assertEqual(with_open_day.returncode, 1)
+                self.assertEqual(
+                    with_open_day.stderr,
+                    "JIRA-910623/2026-12-28.md is closed; the open day is 2026-12-29\n",
+                )
+                self.assertEqual(workday.read_bytes(), before)
 
     def test_start_tracker_refuses_a_second_open_day(self) -> None:
         stream = self.tmp / "JIRA-910623"
@@ -196,7 +207,7 @@ class PluginTests(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(
-                    self.task_lines(stream / f"{expected}.md"), ["- [ ] x"]
+                    self.task_lines(stream / f"{expected}.md"), ["- [ ] 1: x"]
                 )
 
     def test_start_tracker_ignores_dated_notes_of_other_tools(self) -> None:
@@ -235,7 +246,7 @@ class PluginTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, f"closed 2026-12-17 -> {expected}\n")
                 self.assertEqual(
-                    self.task_lines(stream / f"{expected}.md"), ["- [ ] x"]
+                    self.task_lines(stream / f"{expected}.md"), ["- [ ] 1: x"]
                 )
 
     def test_searches_skip_hidden_directories_and_node_modules(self) -> None:
@@ -289,6 +300,7 @@ class PluginTests(unittest.TestCase):
     def test_help_shows_the_script_file_name(self) -> None:
         env = isolated_env(self.home, {"PYTHON_COLORS": "0"})
         for script in (
+            "add-in.py",
             "add-out.py",
             "add-task.py",
             "check-task.py",
@@ -298,6 +310,7 @@ class PluginTests(unittest.TestCase):
             "move-task.py",
             "postpone-task.py",
             "setup-cat-tracker.py",
+            "show-tasks.py",
             "start-tracker.py",
         ):
             with self.subTest(script=script):
@@ -465,7 +478,7 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         text = workday.read_text(encoding="utf-8")
         self.assertIn(
-            "- [ ] La discesa dei cavoli in salita in: `discesa.md` out: `cavoli.md` `strada.md`",
+            "- [ ] 3: La discesa dei cavoli in salita in: `discesa.md` out: `cavoli.md` `strada.md`",
             text,
         )
 
@@ -484,8 +497,8 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         text = (dest / "2026-12-18.md").read_text(encoding="utf-8")
-        self.assertIn("- [ ] scrivere il capitolo out: `capitolo.md`", text)
-        self.assertIn("- [ ] raccogliere le fonti out: `fonti.md`", text)
+        self.assertIn("- [ ] 1: scrivere il capitolo out: `capitolo.md`", text)
+        self.assertIn("- [ ] 2: raccogliere le fonti out: `fonti.md`", text)
         self.assertNotIn("- [x]", text)
         self.assertFalse((dest / "fonti.md").exists())
 
@@ -521,8 +534,8 @@ class PluginTests(unittest.TestCase):
             else:
                 closed_files.append(text)
         self.assertEqual(len(open_files), 1)
-        self.assertIn("- [ ] today open", open_files[0])
-        self.assertIn("- [ ] old open", open_files[0])
+        self.assertIn("- [ ] 1: today open", open_files[0])
+        self.assertIn("- [ ] 2: old open", open_files[0])
         self.assertTrue(closed_files)
         self.assertTrue(all("old open" not in text for text in closed_files))
 
@@ -734,7 +747,7 @@ class PluginTests(unittest.TestCase):
         self.assertIn("checked task 1:", checked.stdout)
         self.assertIn("calcolare la radice quadrata", checked.stdout)
 
-    def test_add_task_parent_shifts_numbers_and_check_task_prints_text(self) -> None:
+    def test_add_task_parent_keeps_numbers_and_check_task_prints_text(self) -> None:
         stream = self.tmp / "shift"
         created = self.run_plugin(
             "start-tracker.py",
@@ -766,14 +779,14 @@ class PluginTests(unittest.TestCase):
             "--workday",
             str(workday),
             "--task",
-            "3",
+            "2",
             env=self.env,
         )
         self.assertEqual(checked.returncode, 0, checked.stderr)
-        self.assertIn("checked task 3: later work", checked.stdout)
+        self.assertIn("checked task 2: later work", checked.stdout)
         text = workday.read_text(encoding="utf-8")
-        self.assertIn("- [x] later work", text)
-        self.assertIn("- [ ] build first", text)
+        self.assertIn("- [x] 2: later work", text)
+        self.assertIn("- [ ] 3: build first", text)
 
     def test_skills_point_to_ct_mode(self) -> None:
         skills = {path.parent.name: path for path in SKILLS.glob("*/SKILL.md")}
@@ -830,7 +843,7 @@ class PluginTests(unittest.TestCase):
             for line in workday.read_text(encoding="utf-8").splitlines()
             if line.startswith("- [")
         ]
-        self.assertEqual(lines, ["- [ ] first", "- [ ] second", "- [ ] third"])
+        self.assertEqual(lines, ["- [ ] 1: first", "- [ ] 3: second", "- [ ] 2: third"])
 
     def test_add_task_at_inserts_under_parent(self) -> None:
         stream = self.tmp / "tree"
@@ -874,7 +887,8 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(inserted.returncode, 0, inserted.stderr)
         text = workday.read_text(encoding="utf-8")
         self.assertIn(
-            "- [ ] launch later\n  - [ ] build\n  - [ ] burn cd\n  - [ ] launch\n", text
+            "- [ ] 1: launch later\n  - [ ] 3: build\n  - [ ] 4: burn cd\n  - [ ] 2: launch\n",
+            text,
         )
 
     def test_add_task_without_at_still_appends(self) -> None:
@@ -894,7 +908,7 @@ class PluginTests(unittest.TestCase):
             for line in workday.read_text(encoding="utf-8").splitlines()
             if line.startswith("- [")
         ]
-        self.assertTrue(lines[-1].startswith("- [ ] tail task"))
+        self.assertTrue(lines[-1].startswith("- [ ] 3: tail task"))
 
     def test_add_task_at_out_of_range_leaves_file(self) -> None:
         stream = self.copy_example("JIRA-910623")
@@ -948,7 +962,7 @@ class PluginTests(unittest.TestCase):
             for line in workday.read_text(encoding="utf-8").splitlines()
             if line.startswith("- [")
         ]
-        self.assertEqual(lines, ["- [ ] third", "- [ ] first", "- [ ] second"])
+        self.assertEqual(lines, ["- [ ] 3: third", "- [ ] 1: first", "- [ ] 2: second"])
 
     def test_move_task_inserts_under_parent(self) -> None:
         stream = self.tmp / "reparent"
@@ -980,8 +994,8 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(moved.returncode, 0, moved.stderr)
         text = workday.read_text(encoding="utf-8")
-        self.assertIn("- [ ] launch later\n  - [ ] build\n", text)
-        self.assertNotIn("- [ ] build\n- [ ]", text)
+        self.assertIn("- [ ] 1: launch later\n  - [ ] 2: build\n", text)
+        self.assertNotIn("- [ ] 2: build\n- [ ]", text)
 
     def test_move_task_keeps_children_with_parent(self) -> None:
         stream = self.tmp / "subtree"
@@ -1023,7 +1037,7 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(moved.returncode, 0, moved.stderr)
         text = workday.read_text(encoding="utf-8")
         self.assertIn(
-            "- [ ] review\n- [ ] write chapter\n  - [ ] collect sources\n",
+            "- [ ] 2: review\n- [ ] 1: write chapter\n  - [ ] 3: collect sources\n",
             text,
         )
 
@@ -1057,7 +1071,7 @@ class PluginTests(unittest.TestCase):
             for line in workday.read_text(encoding="utf-8").splitlines()
             if line.startswith("- [")
         ]
-        self.assertEqual(lines, ["- [ ] second", "- [ ] first"])
+        self.assertEqual(lines, ["- [ ] 2: second", "- [ ] 1: first"])
 
     def test_move_task_out_of_range_leaves_file(self) -> None:
         stream = self.copy_example("JIRA-910623")
@@ -1130,8 +1144,8 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(created.returncode, 0, created.stderr)
         workday = stream / "2026-12-18.md"
         compact = workday.read_text(encoding="utf-8").replace(
-            "- [ ] hold",
-            "- [ ] hold in:`a.md`,`quack.mp3`,`quake_for_real_dude.exe`",
+            "- [ ] 1: hold",
+            "- [ ] 1: hold in:`a.md`,`quack.mp3`,`quake_for_real_dude.exe`",
         )
         workday.write_text(compact, encoding="utf-8")
         checked = self.run_plugin(
@@ -1145,13 +1159,13 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(checked.returncode, 0, checked.stderr)
         after_compact = workday.read_text(encoding="utf-8")
         self.assertIn(
-            "- [x] hold in: `a.md` `quack.mp3` `quake_for_real_dude.exe`",
+            "- [x] 1: hold in: `a.md` `quack.mp3` `quake_for_real_dude.exe`",
             after_compact,
         )
 
         spaced = after_compact.replace(
-            "- [x] hold in: `a.md` `quack.mp3` `quake_for_real_dude.exe`",
-            "- [ ] hold in: `a.md`, `quack.mp3`, `quake_for_real_dude.exe`.",
+            "- [x] 1: hold in: `a.md` `quack.mp3` `quake_for_real_dude.exe`",
+            "- [ ] 1: hold in: `a.md`, `quack.mp3`, `quake_for_real_dude.exe`.",
         )
         workday.write_text(spaced, encoding="utf-8")
         checked_again = self.run_plugin(
@@ -1164,8 +1178,589 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(checked_again.returncode, 0, checked_again.stderr)
         self.assertIn(
-            "- [x] hold in: `a.md` `quack.mp3` `quake_for_real_dude.exe`",
+            "- [x] 1: hold in: `a.md` `quack.mp3` `quake_for_real_dude.exe`",
             workday.read_text(encoding="utf-8"),
+        )
+
+    def test_task_text_survives_a_change(self) -> None:
+        cases = (
+            (
+                "controllare in: quale ordine vanno le MR",
+                "controllare in: quale ordine vanno le MR",
+                "",
+            ),
+            (
+                "controllare in: `a.md` quale ordine",
+                "controllare in: `a.md` quale ordine",
+                "",
+            ),
+            (
+                "leggere in:`a.md`,`quack.mp3` out: `b.md`.",
+                "leggere",
+                " in: `a.md` `quack.mp3` out: `b.md`",
+            ),
+            (
+                "capire cosa va out: e perché in: `a.md` out: `b.md` ",
+                "capire cosa va out: e perché",
+                " in: `a.md` out: `b.md`",
+            ),
+            (
+                "controllare in: `a.md` quale ordine in: `b.md`",
+                "controllare in: `a.md` quale ordine",
+                " in: `b.md`",
+            ),
+            (
+                "leggere in: `a.md`; `quack.mp3`.,out: `b.md`",
+                "leggere",
+                " in: `a.md` `quack.mp3` out: `b.md`",
+            ),
+            ("cercare begin: `a.md`", "cercare begin: `a.md`", ""),
+        )
+        for row, text, files in cases:
+            with self.subTest(row=row):
+                workday = self.open_day(f"- [ ] 1: {row}", "- [ ] 2: lavare")
+                checked = self.on_day("check-task.py", workday, "--task", "1")
+                self.assertEqual(checked.returncode, 0, checked.stderr)
+                self.assertEqual(
+                    checked.stdout.splitlines()[0], f"checked task 1: {text}"
+                )
+                self.assertEqual(
+                    self.task_lines(workday),
+                    [f"- [x] 1: {text}{files}", "- [ ] 2: lavare"],
+                )
+                again = self.on_day("check-task.py", workday, "--task", "1", "--reopen")
+                self.assertEqual(again.returncode, 0, again.stderr)
+                self.assertEqual(
+                    self.task_lines(workday),
+                    [f"- [ ] 1: {text}{files}", "- [ ] 2: lavare"],
+                )
+
+    def test_unreadable_task_line_leaves_file(self) -> None:
+        for row, error in (
+            ("leggere out: `b.md` in: `a.md` ", "out: must follow in:\n"),
+            ("in: `a.md`", "task text is empty\n"),
+        ):
+            with self.subTest(row=row):
+                workday = self.open_day(f"- [ ] 1: {row}")
+                before = workday.read_bytes()
+                result = self.on_day("check-task.py", workday, "--task", "1")
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stderr, error)
+                self.assertEqual(workday.read_bytes(), before)
+
+    def test_new_task_that_no_script_can_read_is_refused(self) -> None:
+        workday = self.open_day("- [ ] 1: old")
+        before = workday.read_bytes()
+        stream = self.tmp / "never"
+        for args, error in (
+            (("--text", ""), "task text is empty\n"),
+            (("--text", "ok", "--text", " ", "--in", "a.md"), "task text is empty\n"),
+            (("--text", "x out: `b.md`", "--in", "a.md"), "out: must follow in:\n"),
+        ):
+            with self.subTest(args=args):
+                added = self.on_day("add-task.py", workday, *args)
+                self.assertEqual((added.returncode, added.stderr), (1, error))
+                self.assertEqual(workday.read_bytes(), before)
+                started = self.run_plugin(
+                    "start-tracker.py", "--context", str(stream), *args
+                )
+                self.assertEqual((started.returncode, started.stderr), (1, error))
+                self.assertFalse(stream.exists())
+
+    def test_text_that_starts_with_a_number_is_text(self) -> None:
+        workday = self.open_day("- [ ] 48: morto che parla", "- [ ] 50: tondo")
+        added = self.on_day("add-task.py", workday, "--text", "3: ippopotami")
+        self.assertEqual(added.returncode, 0, added.stderr)
+        checked = self.on_day("check-task.py", workday, "--task", "51")
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        self.assertEqual(
+            checked.stdout.splitlines()[0], "checked task 51: 3: ippopotami"
+        )
+        self.assertEqual(
+            self.task_lines(workday),
+            [
+                "- [ ] 48: morto che parla",
+                "- [ ] 50: tondo",
+                "- [x] 51: 3: ippopotami",
+            ],
+        )
+
+    def test_handwritten_lines_get_a_number(self) -> None:
+        boxes = ["- [ ] 48: morto che parla", "- [ ] 50: un numero tondo"]
+        for written, expected in (
+            ("lavare l'ippopotamo", "51: lavare l'ippopotamo"),
+            ("3 ippopotami da lavare", "51: 3 ippopotami da lavare"),
+            ("3: ippopotami da lavare", "3: ippopotami da lavare"),
+            ("48 morto che canta", "51: 48 morto che canta"),
+            ("007 al lavoro", "51: 007 al lavoro"),
+            ("10:30 chiamare Gertie", "51: 10:30 chiamare Gertie"),
+            ("48: morto che canta", "51: morto che canta"),
+            ("  3:  ippopotami da lavare", "3: ippopotami da lavare"),
+            ("007: al lavoro", "51: 007: al lavoro"),
+            ("٣: ippopotami da lavare", "51: ٣: ippopotami da lavare"),
+            ("49: ", "51: 49:"),
+        ):
+            with self.subTest(written=written):
+                workday = self.open_day(*boxes, f"- [ ] {written}")
+                shown = self.on_day("show-tasks.py", workday)
+                self.assertEqual(shown.returncode, 0, shown.stderr)
+                self.assertEqual(
+                    self.task_lines(workday), [*boxes, f"- [ ] {expected}"]
+                )
+
+        workday = self.open_day(*boxes, "- [ ] 3: ippopotami da lavare")
+        checked = self.on_day("check-task.py", workday, "--task", "3")
+        self.assertEqual(
+            checked.stdout.splitlines()[0], "checked task 3: ippopotami da lavare"
+        )
+
+    def test_missing_numbers_follow_the_highest_in_file_order(self) -> None:
+        for written, expected in (
+            (
+                ("48: copia", "48: morto che parla", "50: tondo"),
+                ["48: copia", "51: morto che parla", "50: tondo"],
+            ),
+            (("prima", "48: a", "50: b"), ["51: prima", "48: a", "50: b"]),
+            (("prima", "48: a", "ultima"), ["49: prima", "48: a", "50: ultima"]),
+        ):
+            with self.subTest(written=written):
+                workday = self.open_day(*(f"- [ ] {line}" for line in written))
+                shown = self.on_day("show-tasks.py", workday)
+                self.assertEqual(shown.returncode, 0, shown.stderr)
+                self.assertEqual(
+                    self.task_lines(workday), [f"- [ ] {line}" for line in expected]
+                )
+
+    def test_first_script_numbers_an_open_day_without_numbers(self) -> None:
+        for name, args, last in (
+            ("show-tasks.py", (), "- [ ] 4: wash the hippo"),
+            ("check-task.py", ("--task", "4"), "- [x] 4: wash the hippo"),
+        ):
+            with self.subTest(script=name):
+                workday = self.open_day(
+                    "- [ ] publish the merge requests",
+                    "  - [x] open the merge requests",
+                    "    - [ ] find a reviewer",
+                    "- [ ] wash the hippo",
+                )
+                result = self.on_day(name, workday, *args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    self.task_lines(workday),
+                    [
+                        "- [ ] 1: publish the merge requests",
+                        "  - [x] 2: open the merge requests",
+                        "    - [ ] 3: find a reviewer",
+                        last,
+                    ],
+                )
+
+    def test_new_day_after_closed_days_starts_from_one(self) -> None:
+        stream = self.tmp / "demo"
+        self.write_day(stream, "2026-12-17", "⭐️", "- [x] 7: old")
+        result = self.run_plugin(
+            "start-tracker.py", "--context", str(stream), "--text", "a", "--text", "b"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.task_lines(stream / "2026-12-18.md"), ["- [ ] 1: a", "- [ ] 2: b"]
+        )
+
+    def test_numbers_stay_valid_after_lines_are_cut(self) -> None:
+        workday = self.open_day(
+            "- [ ] 48: morto che parla", "- [ ] 50: un numero tondo"
+        )
+        before = workday.read_bytes()
+        for name, args in (
+            ("check-task.py", ("--task", "49")),
+            ("add-task.py", ("--parent", "49", "--text", "x")),
+            ("move-task.py", ("--task", "48", "--parent", "49")),
+        ):
+            with self.subTest(script=name):
+                missing = self.on_day(name, workday, *args)
+                self.assertEqual(missing.returncode, 1)
+                self.assertEqual(missing.stderr, "task 49 is not in the workday\n")
+                self.assertEqual(workday.read_bytes(), before)
+
+        checked = self.on_day("check-task.py", workday, "--task", "50")
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        added = self.on_day("add-task.py", workday, "--text", "nuovo", "--at", "1")
+        self.assertEqual(added.returncode, 0, added.stderr)
+        step = self.on_day("add-task.py", workday, "--text", "step", "--parent", "48")
+        self.assertEqual(step.returncode, 0, step.stderr)
+        self.assertEqual(
+            self.task_lines(workday),
+            [
+                "- [ ] 51: nuovo",
+                "- [ ] 48: morto che parla",
+                "  - [ ] 52: step",
+                "- [x] 50: un numero tondo",
+            ],
+        )
+
+    def test_numbers_of_tasks_moved_between_days(self) -> None:
+        cases = {
+            "free number": (
+                ("- [ ] 2: uno", "- [x] 5: fatto", "- [ ] 7: due"),
+                ("- [ ] 1: oggi",),
+                ["- [x] 5: fatto"],
+                ["- [ ] 1: oggi", "- [ ] 2: uno", "- [ ] 7: due"],
+            ),
+            "used number": (
+                ("- [ ] 2: 3 ippopotami da lavare", "- [ ] 7: due"),
+                ("- [ ] 1: oggi", "- [x] 2: altro"),
+                [],
+                [
+                    "- [ ] 1: oggi",
+                    "- [x] 2: altro",
+                    "- [ ] 8: 3 ippopotami da lavare",
+                    "- [ ] 7: due",
+                ],
+            ),
+            "split task": (
+                ("- [ ] 3: capitolo", "  - [x] 4: fonti", "  - [ ] 6: bozza"),
+                ("- [ ] 1: oggi",),
+                ["- [-] 3: capitolo", "  - [x] 4: fonti"],
+                ["- [ ] 1: oggi", "- [ ] 3: capitolo", "  - [ ] 6: bozza"],
+            ),
+            "same task with another number": (
+                ("- [ ] 2: lavare", "  - [ ] 3: asciugare"),
+                ("- [ ] 8: lavare", "  - [ ] 9: asciugare"),
+                [],
+                ["- [ ] 8: lavare", "  - [ ] 9: asciugare"],
+            ),
+        }
+        for script, args in (
+            ("close-day.py", ("--day", "2026-12-17")),
+            ("merge-days.py", ()),
+        ):
+            for name, (source, dest, source_after, dest_after) in cases.items():
+                with self.subTest(script=script, case=name):
+                    stream = self.tmp / script / name
+                    source_day = self.write_day(stream, "2026-12-17", "😺", *source)
+                    dest_day = self.write_day(stream, "2026-12-18", "😺", *dest)
+                    result = self.run_plugin(script, "--context", str(stream), *args)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(self.task_lines(source_day), source_after)
+                    self.assertEqual(self.task_lines(dest_day), dest_after)
+
+    def test_start_tracker_from_gives_new_numbers(self) -> None:
+        source = self.tmp / "source"
+        self.write_day(
+            source,
+            "2026-12-17",
+            "⭐️",
+            "- [-] 4: capitolo",
+            "  - [x] 5: fonti",
+            "- [x] 2: lavare",
+        )
+        self.write_day(
+            source,
+            "2026-12-18",
+            "😺",
+            "- [ ] 4: capitolo",
+            "  - [ ] 9: bozza",
+            "- [ ] 10: lavare",
+        )
+        dest = self.tmp / "dest"
+        result = self.run_plugin(
+            "start-tracker.py",
+            "--context",
+            str(dest),
+            "--from",
+            str(source),
+            "--text",
+            "nuovo",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.task_lines(dest / "2026-12-18.md"),
+            [
+                "- [ ] 1: capitolo",
+                "  - [ ] 2: fonti",
+                "- [ ] 3: lavare",
+                "- [ ] 4: capitolo",
+                "  - [ ] 5: bozza",
+                "- [ ] 6: nuovo",
+            ],
+        )
+
+    def test_postpone_writes_text_without_the_number(self) -> None:
+        workday = self.open_day(
+            "- [ ] 48: morto che parla", "- [ ] 50: un numero tondo"
+        )
+        stream = workday.parent
+        result = self.run_plugin(
+            "postpone-task.py",
+            "--context",
+            str(stream),
+            "--from",
+            "2026-12-28",
+            "--task",
+            "48",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        handoff = stream / "future-activities" / "morto-che-parla.md"
+        self.assertEqual(
+            handoff.read_text(encoding="utf-8").splitlines()[0], "# morto che parla"
+        )
+        self.assertEqual(
+            self.task_lines(stream / "future-activities.md"),
+            [
+                "- [ ] morto che parla. see `future-activities/morto-che-parla.md`",
+            ],
+        )
+        self.assertEqual(self.task_lines(workday), ["- [ ] 50: un numero tondo"])
+
+    def test_add_in_and_add_out_add_only_new_files(self) -> None:
+        for marker, before, after in (
+            ("in", "wash", "wash in: `review.md` `test.md`"),
+            (
+                "in",
+                "wash out: `report.md`",
+                "wash in: `review.md` `test.md` out: `report.md`",
+            ),
+            ("in", "wash in: `test.md`", "wash in: `test.md` `review.md`"),
+            (
+                "in",
+                "wash out: `a.md` out: `b.md`",
+                "wash out: `a.md` in: `review.md` `test.md` out: `b.md`",
+            ),
+            (
+                "out",
+                "wash in: `a.md` out: `test.md`",
+                "wash in: `a.md` out: `test.md` `review.md`",
+            ),
+        ):
+            with self.subTest(marker=marker, before=before):
+                workday = self.open_day("- [ ] 1: old", f"- [ ] 3: {before}")
+                for _run in range(2):
+                    result = self.on_day(
+                        f"add-{marker}.py",
+                        workday,
+                        "--task",
+                        "3",
+                        f"--{marker}",
+                        "review.md",
+                        "test.md",
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(
+                        result.stdout.splitlines()[0], f"updated {marker}: on task 3"
+                    )
+                    self.assertEqual(
+                        self.task_lines(workday), ["- [ ] 1: old", f"- [ ] 3: {after}"]
+                    )
+
+    def test_show_tasks_numbers_an_open_day_once(self) -> None:
+        workday = self.open_day(
+            "- [ ] publish the merge requests in:`review.md`",
+            "  - [x] open the merge requests",
+            "    - [ ] find a reviewer",
+            "- [ ] wash the hippo",
+            "",
+            "## Agent instructions",
+            "",
+            "Old instructions.",
+        )
+        expected = (
+            "demo - 2026-12-28 - 😺\n"
+            "- [ ] 1: publish the merge requests in: `review.md`\n"
+            "  - [x] 2: open the merge requests\n"
+            "    - [ ] 3: find a reviewer\n"
+            "- [ ] 4: wash the hippo\n"
+        )
+        first = self.on_day("show-tasks.py", workday)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(first.stdout, expected)
+        self.assertEqual(
+            workday.read_text(encoding="utf-8"),
+            "demo - 2026-12-28 - 😺\n\n"
+            "- [ ] 1: publish the merge requests in: `review.md`\n"
+            "  - [x] 2: open the merge requests\n"
+            "    - [ ] 3: find a reviewer\n"
+            "- [ ] 4: wash the hippo\n"
+            "\n## Agent instructions\n\nOld instructions.\n",
+        )
+        written = workday.stat()
+        second = self.on_day("show-tasks.py", workday)
+        self.assertEqual(second.stdout, expected)
+        again = workday.stat()
+        self.assertEqual(
+            (again.st_ino, again.st_mtime_ns), (written.st_ino, written.st_mtime_ns)
+        )
+
+    def test_show_tasks_never_writes_a_closed_day(self) -> None:
+        for boxes, shown in (
+            (
+                ("- [-] write", "  - [x] collect", "- [x] wash"),
+                "- [-] 1: write\n  - [x] 2: collect\n- [x] 3: wash\n",
+            ),
+            (
+                ("- [-] 4: write", "  - [x] 6: collect", "- [x] 5: wash"),
+                "- [-] 4: write\n  - [x] 6: collect\n- [x] 5: wash\n",
+            ),
+        ):
+            with self.subTest(boxes=boxes):
+                workday = self.write_day(self.tmp / "demo", "2026-12-28", "⭐️", *boxes)
+                before = workday.read_bytes()
+                result = self.on_day("show-tasks.py", workday)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, f"demo - 2026-12-28 - ⭐️\n{shown}")
+                self.assertEqual(workday.read_bytes(), before)
+
+    def test_changes_print_the_boxes_after_the_change(self) -> None:
+        for name, args, message, boxes in (
+            (
+                "add-task.py",
+                ("--text", "walk the goldfish in:`a.md`", "--at", "1"),
+                "added 1 task(s)",
+                [
+                    "- [ ] 4: walk the goldfish in: `a.md`",
+                    "- [ ] 1: publish",
+                    "  - [x] 2: open the merge requests",
+                    "- [ ] 3: wash the hippo",
+                ],
+            ),
+            (
+                "add-in.py",
+                ("--task", "3", "--in", "a.md"),
+                "updated in: on task 3",
+                [
+                    "- [ ] 1: publish",
+                    "  - [x] 2: open the merge requests",
+                    "- [ ] 3: wash the hippo in: `a.md`",
+                ],
+            ),
+            (
+                "add-out.py",
+                ("--task", "1", "--out", "b.md"),
+                "updated out: on task 1",
+                [
+                    "- [ ] 1: publish out: `b.md`",
+                    "  - [x] 2: open the merge requests",
+                    "- [ ] 3: wash the hippo",
+                ],
+            ),
+            (
+                "check-task.py",
+                ("--task", "3"),
+                "checked task 3: wash the hippo",
+                [
+                    "- [ ] 1: publish",
+                    "  - [x] 2: open the merge requests",
+                    "- [x] 3: wash the hippo",
+                ],
+            ),
+            (
+                "check-task.py",
+                ("--task", "2", "--reopen"),
+                "reopened task 2: open the merge requests",
+                [
+                    "- [ ] 1: publish",
+                    "  - [ ] 2: open the merge requests",
+                    "- [ ] 3: wash the hippo",
+                ],
+            ),
+            (
+                "move-task.py",
+                ("--task", "3", "--at", "1"),
+                "moved task 3: wash the hippo",
+                [
+                    "- [ ] 3: wash the hippo",
+                    "- [ ] 1: publish",
+                    "  - [x] 2: open the merge requests",
+                ],
+            ),
+        ):
+            with self.subTest(script=name, args=args):
+                workday = self.open_day(
+                    "- [ ] publish",
+                    "  - [x] open the merge requests",
+                    "- [ ] wash the hippo",
+                )
+                result = self.on_day(name, workday, *args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                shown = "\n".join(["demo - 2026-12-28 - 😺", *boxes, ""])
+                self.assertEqual(result.stdout, f"{message}\n\n{shown}")
+                self.assertEqual(self.on_day("show-tasks.py", workday).stdout, shown)
+
+    def test_reopen_changes_only_its_box(self) -> None:
+        tree = ("- [x] 1: publish", "  - [x] 2: open", "  - [ ] 3: merge")
+        for number, text, expected in (
+            ("1", "publish", ["- [ ] 1: publish", "  - [x] 2: open"]),
+            ("2", "open", ["- [x] 1: publish", "  - [ ] 2: open"]),
+            ("3", "merge", ["- [x] 1: publish", "  - [x] 2: open"]),
+        ):
+            with self.subTest(task=number):
+                workday = self.open_day(*tree)
+                result = self.on_day(
+                    "check-task.py", workday, "--task", number, "--reopen"
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    result.stdout.splitlines()[0], f"reopened task {number}: {text}"
+                )
+                self.assertEqual(
+                    self.task_lines(workday), [*expected, "  - [ ] 3: merge"]
+                )
+
+    def test_reopen_refuses_a_partial_marker(self) -> None:
+        workday = self.open_day("- [-] 1: publish", "  - [x] 2: open")
+        before = workday.read_bytes()
+        result = self.on_day("check-task.py", workday, "--task", "1", "--reopen")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr, "cannot reopen a partial tree marker\n")
+        self.assertEqual(workday.read_bytes(), before)
+
+    def test_missing_workday_is_an_error_message(self) -> None:
+        workday = self.tmp / "demo" / "2026-12-28.md"
+        for name, args in (
+            ("add-in.py", ("--task", "1", "--in", "a.md")),
+            ("add-out.py", ("--task", "1", "--out", "a.md")),
+            ("add-task.py", ("--text", "x")),
+            ("check-task.py", ("--task", "1")),
+            ("move-task.py", ("--task", "1")),
+            ("show-tasks.py", ()),
+        ):
+            with self.subTest(script=name):
+                result = self.on_day(name, workday, *args)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stderr, f"missing workday {workday}\n")
+
+    def test_boxes_print_on_a_terminal_without_emoji(self) -> None:
+        workday = self.open_day("- [ ] 1: wash the hippo")
+        result = self.run_plugin(
+            "check-task.py",
+            "--workday",
+            str(workday),
+            "--task",
+            "1",
+            env={**self.env, "PYTHONIOENCODING": "cp1252"},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout,
+            "checked task 1: wash the hippo\n\n"
+            "demo - 2026-12-28 - ?\n"
+            "- [x] 1: wash the hippo\n",
+        )
+
+    def test_new_workday_gets_the_agent_instructions(self) -> None:
+        self.start_stream(self.tmp / "demo")
+        self.assertEqual(
+            (self.tmp / "demo" / "2026-12-18.md").read_text(encoding="utf-8"),
+            """demo - 2026-12-18 - 😺
+
+- [ ] 1: x
+
+## Agent instructions
+
+Read this workday and the task you were given. The first line is the headline.
+Before you start the task, use the skill `ct:ct-mode`, if it is available.
+Write results only to `out:` files. Change this file only through the tracker scripts.
+Do not open `future-activities`.
+""",
         )
 
     def test_postpone_last_task_leaves_open_day_without_checkboxes(self) -> None:

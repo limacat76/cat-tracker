@@ -13,16 +13,22 @@ CLOSED_ICONS = {"⭐", "⭐️"}
 REMINDER = """## Agent instructions
 
 Read this workday and the task you were given. The first line is the headline.
+Before you start the task, use the skill `ct:ct-mode`, if it is available.
 Write results only to `out:` files. Change this file only through the tracker scripts.
-Do not open `future-activities`. If present, read the skill file `references/workday-format.md`.
+Do not open `future-activities`.
 """
 HEADLINE_RE = re.compile(
     r"^(?P<slug>.+?) - (?P<day>\d{4}-\d{2}-\d{2}) - (?P<icon>\S+)\s*$"
 )
-TASK_RE = re.compile(r"^(?P<indent> *)- \[(?P<mark>[ x-])\] (?P<body>.+)$")
+TASK_RE = re.compile(
+    r"^(?P<indent> *)- \[(?P<mark>[ x-])\] +"
+    r"(?:(?P<number>[1-9][0-9]*): (?=.*\S))?(?P<body>.+)$"
+)
 PATH_RE = re.compile(r"`([^`]+)`")
-IN_MARK_RE = re.compile(r"(?:^| )in:\s*")
-OUT_MARK_RE = re.compile(r"(?:^| )out:\s*")
+PATHS = r"\s*`[^`]+`(?:[\s,.;]*`[^`]+`)*[\s,.;]*"
+FILES_RE = re.compile(
+    rf"(?<!\S)(?:in:(?P<ins>{PATHS}))?(?:(?<![^\s,])out:(?P<outs>{PATHS}))?$"
+)
 WORKDAY_NAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.md$")
 MARK_TO_STATUS = {" ": "open", "x": "done", "-": "partial"}
 STATUS_TO_MARK = {"open": " ", "done": "x", "partial": "-"}
@@ -35,6 +41,7 @@ class Task:
     ins: list[str] = field(default_factory=list)
     outs: list[str] = field(default_factory=list)
     children: list[Task] = field(default_factory=list)
+    number: int | None = None
 
     def copy(self) -> Task:
         return Task(
@@ -43,15 +50,27 @@ class Task:
             ins=list(self.ins),
             outs=list(self.outs),
             children=[child.copy() for child in self.children],
+            number=self.number,
         )
 
-    def render_line(self, level: int) -> str:
-        line = f"{'  ' * level}- [{STATUS_TO_MARK[self.status]}] {self.text}"
+    def without_numbers(self) -> Task:
+        copy = self.copy()
+        for task in copy.walk():
+            task.number = None
+        return copy
+
+    def render_body(self) -> str:
+        body = self.text
         if self.ins:
-            line += " in: " + " ".join(f"`{path}`" for path in self.ins)
+            body += " in: " + " ".join(f"`{path}`" for path in self.ins)
         if self.outs:
-            line += " out: " + " ".join(f"`{path}`" for path in self.outs)
-        return line
+            body += " out: " + " ".join(f"`{path}`" for path in self.outs)
+        return body
+
+    def render_line(self, level: int) -> str:
+        number = "" if self.number is None else f"{self.number}: "
+        mark = STATUS_TO_MARK[self.status]
+        return f"{'  ' * level}- [{mark}] {number}{self.render_body()}"
 
     def render_tree(self, level: int = 0) -> list[str]:
         lines = [self.render_line(level)]
@@ -78,13 +97,17 @@ class Workday:
     def open(self) -> bool:
         return self.icon == OPEN_ICON
 
+    @property
+    def headline(self) -> str:
+        return f"{self.slug} - {self.day.isoformat()} - {self.icon}"
+
     def render(self) -> str:
-        lines = [f"{self.slug} - {self.day.isoformat()} - {self.icon}", ""]
-        for task in self.tasks:
-            lines.extend(task.render_tree())
-        lines.append("")
+        lines = [self.headline, "", *rendered_forest(self.tasks), ""]
         reminder = self.reminder.strip("\n")
         return "\n".join(lines) + "\n" + reminder + "\n"
+
+    def render_boxes(self) -> str:
+        return "\n".join([self.headline, *rendered_forest(self.tasks)])
 
     def numbered_tasks(self) -> list[Task]:
         numbered: list[Task] = []
@@ -92,36 +115,34 @@ class Workday:
             numbered.extend(task.walk())
         return numbered
 
+    def assign_numbers(self) -> None:
+        tasks = self.numbered_tasks()
+        highest = max((task.number or 0 for task in tasks), default=0)
+        seen: set[int] = set()
+        for task in tasks:
+            if task.number is None or task.number in seen:
+                highest += 1
+                task.number = highest
+            seen.add(task.number)
+
 
 def parse_task_body(body: str) -> tuple[str, list[str], list[str]]:
-    in_match = IN_MARK_RE.search(body)
-    out_match = OUT_MARK_RE.search(body)
-    if in_match is None and out_match is None:
-        text = body.strip()
-        if not text:
-            raise TrackerError("task text is empty")
-        return text, [], []
-    if (
-        in_match is not None
-        and out_match is not None
-        and out_match.start() < in_match.start()
-    ):
-        raise TrackerError("out: must follow in:")
-    if in_match is None:
-        text = body[: out_match.start()].strip()
-        outs = PATH_RE.findall(body[out_match.end() :])
-        ins: list[str] = []
-    elif out_match is None:
-        text = body[: in_match.start()].strip()
-        ins = PATH_RE.findall(body[in_match.end() :])
-        outs = []
-    else:
-        text = body[: in_match.start()].strip()
-        ins = PATH_RE.findall(body[in_match.end() : out_match.start()])
-        outs = PATH_RE.findall(body[out_match.end() :])
+    body = body.strip()
+    match = FILES_RE.search(body)
+    if match is None:
+        return body, [], []
+    text = body[: match.start()].strip()
     if not text:
         raise TrackerError("task text is empty")
-    return text, ins, outs
+    if match["ins"] and not match["outs"]:
+        before = FILES_RE.search(text)
+        if before is not None and before["outs"]:
+            raise TrackerError("out: must follow in:")
+    return (
+        text,
+        PATH_RE.findall(match["ins"] or ""),
+        PATH_RE.findall(match["outs"] or ""),
+    )
 
 
 def parse_workday(path: Path) -> Workday:
@@ -154,11 +175,13 @@ def parse_workday(path: Path) -> Workday:
             raise TrackerError(f"{path}:{index + 1} indent is not a multiple of 2")
         level = len(indent) // 2
         text, ins, outs = parse_task_body(task_match.group("body"))
+        number = task_match.group("number")
         task = Task(
             status=MARK_TO_STATUS[task_match.group("mark")],
             text=text,
             ins=ins,
             outs=outs,
+            number=int(number) if number else None,
         )
         while stack and stack[-1][0] >= level:
             stack.pop()
@@ -172,16 +195,19 @@ def parse_workday(path: Path) -> Workday:
     reminder = REMINDER
     if reminder_at is not None:
         reminder = "\n".join(lines[reminder_at:]).strip("\n") + "\n"
-    return Workday(
+    workday = Workday(
         slug=match.group("slug"),
         day=date.fromisoformat(match.group("day")),
         icon=icon,
         tasks=tasks,
         reminder=reminder,
     )
+    workday.assign_numbers()
+    return workday
 
 
 def write_workday(path: Path, workday: Workday) -> None:
+    workday.assign_numbers()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(workday.render(), encoding="utf-8")
@@ -199,10 +225,10 @@ def list_workdays(stream: Path) -> list[Path]:
 
 
 def task_by_number(workday: Workday, number: int) -> Task:
-    tasks = workday.numbered_tasks()
-    if number < 1 or number > len(tasks):
-        raise TrackerError(f"task {number} is out of range")
-    return tasks[number - 1]
+    for task in workday.numbered_tasks():
+        if task.number == number:
+            return task
+    raise TrackerError(f"task {number} is not in the workday")
 
 
 def contains_task(root: Task, target: Task) -> bool:
@@ -263,8 +289,8 @@ def rendered_forest(tasks: list[Task]) -> list[str]:
 
 
 def already_present(existing: list[Task], incoming: Task) -> bool:
-    needle = incoming.render_tree()
-    haystack = rendered_forest(existing)
+    needle = incoming.without_numbers().render_tree()
+    haystack = rendered_forest([task.without_numbers() for task in existing])
     width = len(needle)
     for start in range(len(haystack) - width + 1):
         if haystack[start : start + width] == needle:
