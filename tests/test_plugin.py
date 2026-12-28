@@ -259,6 +259,25 @@ class PluginTests(unittest.TestCase):
                     self.task_lines(stream / f"{expected}.md"), ["- [ ] 1: x"]
                 )
 
+    def test_close_day_late_skips_an_open_sunday(self) -> None:
+        stream = self.tmp / "demo"
+        self.write_day(stream, "2026-12-17", "😺", "- [ ] late work")
+        sunday = self.write_day(stream, "2026-12-27", "😺", "- [ ] 1: sunday work")
+        result = self.run_on(
+            "2026-12-27",
+            "close-day.py",
+            "--context",
+            str(stream),
+            "--day",
+            "2026-12-17",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "closed 2026-12-17 -> 2026-12-28\n")
+        self.assertEqual(
+            self.task_lines(stream / "2026-12-28.md"), ["- [ ] 1: late work"]
+        )
+        self.assertEqual(self.task_lines(sunday), ["- [ ] 1: sunday work"])
+
     def test_searches_skip_hidden_directories_and_node_modules(self) -> None:
         for parent in (".claude/worktrees/copy", "node_modules/pkg", "work"):
             self.write_day(
@@ -329,6 +348,30 @@ class PluginTests(unittest.TestCase):
                 self.assertTrue(
                     result.stdout.startswith(f"usage: {script} "), result.stdout
                 )
+
+    def test_help_shows_the_options_of_a_task(self) -> None:
+        env = isolated_env(self.home, {"PYTHON_COLORS": "0"})
+        for script in ("add-task.py", "start-tracker.py"):
+            result = self.run_plugin(script, "--help", env=env)
+            for option in ("--text TEXT", "--in FILE", "--out FILE", "--done"):
+                with self.subTest(script=script, option=option):
+                    self.assertIn(f"\n  {option}", result.stdout)
+
+    def test_text_joined_to_its_option_is_refused(self) -> None:
+        workday = self.open_day("- [ ] 1: wash the hippo")
+        before = workday.read_text(encoding="utf-8")
+        result = self.run_plugin(
+            "add-task.py",
+            "--workday",
+            str(workday),
+            "--text=walk the goldfish",
+            "--text",
+            "call Gertie",
+            env=self.env,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--text", result.stderr)
+        self.assertEqual(workday.read_text(encoding="utf-8"), before)
 
     def start_stream(self, stream: Path | str, cwd: Path | None = None):
         result = self.run_plugin(
