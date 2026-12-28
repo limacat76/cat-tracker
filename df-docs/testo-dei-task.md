@@ -8,6 +8,8 @@
 
 **Perché.** Con il solo controllo sul backtick, ``controllare in: `a.md` quale ordine`` perde "quale ordine".
 
+La colonna "Riga" contiene quello che segue la casella e il suo [numero](numeri.md).
+
 | Riga | Testo | `in:` | `out:` |
 |---|---|---|---|
 | ``controllare in: quale ordine vanno le MR`` | tutta la riga | | |

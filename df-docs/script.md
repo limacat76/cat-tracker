@@ -18,25 +18,45 @@ updated in: on task 3
 
 ## `show-tasks.py`
 
-**Requisito.** `show-tasks.py` stampa le caselle di una workday con il loro numero, lo stesso che gli altri script ricevono in `--task` e `--parent`.
+**Requisito.** `show-tasks.py` stampa le caselle di una workday con il loro [numero](numeri.md), lo stesso che gli altri script ricevono in `--task` e `--parent`.
 
 ```text
 python3 <scripts>/show-tasks.py --workday JIRA-910623/2026-12-28.md
 ```
 
-**Perché.** Oggi l'agente calcola i numeri a mano. Con un numero sbagliato `check-task.py` spunta un altro task senza dare errore.
-
-**Requisito.** La prima riga è la headline. Poi c'è una riga per casella: il numero allineato a destra, uno spazio e la riga della workday con il suo rientro. Le istruzioni in fondo alla workday restano fuori. Lo script legge anche un giorno chiuso.
+**Requisito.** La prima riga è la headline. Poi c'è una riga per casella, uguale a quella della workday. Le istruzioni in fondo alla workday restano fuori. Lo script legge anche un giorno chiuso.
 
 ```text
 JIRA-910623 - 2026-12-28 - 😺
- 1 - [ ] publish the merge requests in: `review.md`
- 2   - [x] open the merge requests
- 3   - [ ] if a pipeline fails, find the cause
- 4 - [ ] wash the hippo
+- [ ] 1 publish the merge requests in: `review.md`
+  - [x] 2 open the merge requests
+  - [ ] 3 if a pipeline fails, find the cause
+- [ ] 4 wash the hippo
 ```
 
-## Caselle numerate dopo una modifica
+## `check-task.py --reopen`
+
+**Requisito.** `check-task.py --reopen` riporta una casella da `- [x]` a `- [ ]`. Su un task con step riapre solo la sua casella.
+
+```text
+python3 <scripts>/check-task.py --workday JIRA-910623/2026-12-28.md --task 2 --reopen
+```
+
+```text
+reopened task 2: open the merge requests
+```
+
+**Proposta.** Negli altri casi:
+
+| Caso | Con `--reopen` |
+|---|---|
+| `- [ ]` | resta `- [ ]` |
+| `- [-]` | errore, il file non cambia |
+| Giorno chiuso | errore con il nome del giorno aperto, come `add-task.py`, e il file non cambia |
+
+**Proposta.** La tabella dei comandi di `ct-mode` riceve una riga per `--reopen`.
+
+## Caselle dopo una modifica
 
 **Requisito.** Gli script che modificano una workday stampano le caselle numerate dopo la modifica.
 
@@ -48,6 +68,6 @@ JIRA-910623 - 2026-12-28 - 😺
 checked task 2: open the merge requests
 
 JIRA-910623 - 2026-12-28 - 😺
- 1 - [ ] publish the merge requests in: `review.md`
- 2   - [x] open the merge requests
+- [ ] 1 publish the merge requests in: `review.md`
+  - [x] 2 open the merge requests
 ```

@@ -4,15 +4,15 @@
 
 > Puoi implementare in un nuovo worktree locale che parte da `design/analisi-ct`. Riporta il codice in `design/analisi-ct` con un merge, e apri la pull request da lì.
 
-Gli script del plugin `ct` conservano per intero il testo dei task, aggiungono file a `in:`, mostrano le caselle numerate e segnano uno step come saltato. Una skill nuova, `run-task`, esegue un task partendo dalla workday e dal suo numero.
+Gli script del plugin `ct` scrivono un numero davanti a ogni task della workday, ne conservano per intero il testo, aggiungono file a `in:` e riaprono le caselle spuntate. L'utente incolla la riga di un task nel prompt, e una skill nuova, `run-task`, dice all'agente come eseguirlo.
 
 ## Documenti
 
-1. [testo-dei-task.md](testo-dei-task.md): quando `in:` e `out:` sono marcatori e quando sono parole.
-2. [script.md](script.md): `add-in.py`, `show-tasks.py`, le caselle numerate dopo ogni modifica.
-3. [istruzioni-agente.md](istruzioni-agente.md): le istruzioni in fondo alla workday, la descrizione e le regole di `ct-mode`.
-4. [saltato.md](saltato.md): lo stato `- [~]` per uno step che non serve.
-5. [run-task.md](run-task.md): la skill `ct:run-task`.
+1. [numeri.md](numeri.md): il numero scritto davanti a ogni task.
+2. [testo-dei-task.md](testo-dei-task.md): quando `in:` e `out:` sono marcatori e quando sono parole.
+3. [script.md](script.md): `add-in.py`, `show-tasks.py`, `check-task.py --reopen`, le caselle stampate dopo ogni modifica.
+4. [istruzioni-agente.md](istruzioni-agente.md): le istruzioni in fondo alla workday, la descrizione e le regole di `ct-mode`.
+5. [run-task.md](run-task.md): come l'utente indica un task e come l'agente lo esegue.
 6. [documentazione-e-test.md](documentazione-e-test.md): i documenti da aggiornare e i test.
 7. [open-questions.md](open-questions.md): le domande aperte.
 

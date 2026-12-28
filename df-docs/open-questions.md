@@ -1,7 +1,5 @@
 # Domande aperte
 
-1. Serve un comando per riaprire una casella spuntata o saltata per errore, o saltata prima che la sua condizione si verificasse? Oggi si può fare solo a mano.
+1. Un testo scritto a mano che inizia con un numero si confonde con il [numero del task](numeri.md). `- [ ] 3 ippopotami da lavare` diventa il task 3 con il testo "ippopotami da lavare". Se poi passa in un giorno dove il 3 è già usato, la riga diventa per esempio `- [ ] 6 ippopotami da lavare`. Come si distinguono?
 
-   **Requisito.** Sì, con `check-task.py --reopen`, che riporta `- [x]` e `- [~]` a `- [ ]`. Su un task con step riapre solo la sua casella.
-
-Solo - [x]
+   **Proposta.** Un numero all'inizio della riga è sempre il numero del task. Chi scrive a mano un testo che inizia con un numero mette prima quello del task: `- [ ] 51 3 ippopotami da lavare`.
