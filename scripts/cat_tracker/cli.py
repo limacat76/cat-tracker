@@ -33,6 +33,41 @@ def run(handler) -> int:
     return 0
 
 
+class TaskOption(argparse.Action):
+    """An option that --help shows and that parse_tasks reads before argparse."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        name = self.option_strings[0]
+        parser.error(f"write {name} in full, and its value as a separate argument")
+
+
+def add_task_options(parser: argparse.ArgumentParser) -> None:
+    group = parser.add_argument_group("tasks")
+    group.add_argument(
+        "--text", action=TaskOption, help="text of a task, repeat it for more tasks"
+    )
+    group.add_argument(
+        "--in",
+        action=TaskOption,
+        nargs="+",
+        metavar="FILE",
+        help="files that the task of the --text before it reads",
+    )
+    group.add_argument(
+        "--out",
+        action=TaskOption,
+        nargs="+",
+        metavar="FILE",
+        help="files that the task of the --text before it writes",
+    )
+    group.add_argument(
+        "--done",
+        action=TaskOption,
+        nargs=0,
+        help="the task of the --text before it is already finished",
+    )
+
+
 def parse_tasks(
     argv: list[str] | None, require_workday: bool
 ) -> tuple[argparse.Namespace, list[Task]]:
@@ -45,6 +80,7 @@ def parse_tasks(
         parser.add_argument("--context", required=True)
         parser.add_argument("--day")
         parser.add_argument("--from", dest="source")
+    add_task_options(parser)
     tokens = list(argv if argv is not None else sys.argv[1:])
     filtered: list[str] = []
     tasks: list[Task] = []
