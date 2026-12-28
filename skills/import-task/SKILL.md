@@ -60,7 +60,7 @@ The tasks go in the open day of the stream, even when it is not today. If no day
 - Skip an entry that is already in a workday of the stream, open or closed, done or not.
 - A question that waits for an answer is not a task. Keep it for the report.
 
-Two entries are the same when they have the same text and the same group. Ignore differences in case, spaces, and paths.
+Two entries are the same when they have the same text and the same group. Ignore the number of the task, and differences in case, spaces, and paths.
 
 ## Write the tasks
 
