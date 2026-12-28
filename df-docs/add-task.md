@@ -32,9 +32,9 @@
 
 **Requisito.** L'agente aggiunge i task nuovi sopra i promemoria con `--at`, e non esegue un promemoria prima della sua data.
 
-**Proposta.** Un promemoria è sempre un task di primo livello. L'agente trasforma "lunedì" nella data completa.
+**Requisito.** Un promemoria è sempre un task di primo livello. L'agente trasforma "lunedì" nella data completa.
 
-**Proposta.** La regola sulla data sta in `ct-mode` e in `workday-format.md`, perché vale per chiunque esegua un task. La posizione sta nella skill `add-task`.
+**Requisito.** La regola sulla data sta in `ct-mode` e in `workday-format.md`, perché vale per chiunque esegua un task. La posizione sta nella skill `add-task`.
 
 ## Task già finiti
 
@@ -51,7 +51,7 @@ python3 <scripts>/add-task.py --workday JIRA-910623/2026-12-28.md --text "wash t
 
 **Perché.** Registra un lavoro già fatto con una sola chiamata, senza rileggere i numeri per spuntarlo.
 
-**Proposta.** `--done` vale solo per il `--text` che lo precede, come `--in` e `--out`. Senza un `--text` prima, lo script esce con un errore. Anche `start-tracker.py` lo accetta, perché legge i task con lo stesso codice.
+**Requisito.** `--done` vale solo per il `--text` che lo precede, come `--in` e `--out`. Senza un `--text` prima, lo script esce con un errore. Anche `start-tracker.py` lo accetta, perché legge i task con lo stesso codice.
 
 ## Giorno chiuso
 
@@ -59,7 +59,7 @@ python3 <scripts>/add-task.py --workday JIRA-910623/2026-12-28.md --text "wash t
 
 **Perché.** Un task aperto in un giorno chiuso non compare fra i giorni aperti.
 
-**Proposta.** L'errore nomina il giorno aperto dello stream, se esiste:
+**Requisito.** L'errore nomina il giorno aperto dello stream, se esiste:
 
 ```text
 JIRA-910623/2026-12-28.md is closed; the open day is 2026-12-29

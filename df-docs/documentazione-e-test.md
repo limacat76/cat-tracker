@@ -6,7 +6,7 @@
 
 **Requisito.** Il plugin `ct` non dipende da altri plugin e non li nomina.
 
-**Proposta.** Le skill e la documentazione restano in inglese, come il resto del plugin. Questi file cambiano:
+**Requisito.** Le skill e la documentazione restano in inglese, come il resto del plugin. Questi file cambiano:
 
 | File | Cosa riceve |
 |---|---|
@@ -20,17 +20,17 @@
 | `docs/usage.md` | Come si importa un file, come si scrive un promemoria, la chiusura in ritardo |
 | `docs/format.md` | La forma di un promemoria, `--done` |
 
-**Proposta.** La versione del plugin passa da `0.2.0` a `0.3.0` nei due file `plugin.json`.
+**Requisito.** La versione del plugin passa da `0.2.0` a `0.3.0` nei due file `plugin.json`.
 
 ## Test
 
-**Proposta.** Gli script leggono la data di oggi dalla variabile d'ambiente `CAT_TRACKER_TODAY`, se esiste, nella forma `YYYY-MM-DD`. La usano solo i test e `verify-examples.py`.
+**Requisito.** Gli script leggono la data di oggi dalla variabile d'ambiente `CAT_TRACKER_TODAY`, se esiste, nella forma `YYYY-MM-DD`. La usano solo i test e `verify-examples.py`.
 
 **Perché.** I test chiudono il 2026-12-18 e aspettano i task il 2026-12-21. Con la regola sulla [chiusura in ritardo](giorni-e-ricerca.md#chiusura-in-ritardo) il risultato dipende dalla data di oggi.
 
-**Proposta.** `test_find_open_days_and_merge` scrive a mano il secondo giorno aperto, perché `start-tracker.py` lo [rifiuta](giorni-e-ricerca.md#un-solo-giorno-aperto).
+**Requisito.** `test_find_open_days_and_merge` scrive a mano il secondo giorno aperto, perché `start-tracker.py` lo [rifiuta](giorni-e-ricerca.md#un-solo-giorno-aperto).
 
-**Proposta.** I test nuovi coprono questi casi:
+**Requisito.** I test nuovi coprono questi casi:
 
 | Script | Caso |
 |---|---|
@@ -39,4 +39,4 @@
 | `close-day.py` | Le tre righe della tabella sulla chiusura in ritardo, e oggi già chiuso |
 | `find-open-days.py` e `--context` | Stream dentro `.claude/` e `node_modules` ignorati, ricerca che parte da una directory nascosta |
 
-**Proposta.** La skill `import-task` si prova con un modello su una directory temporanea che contiene due file `🐶` con una voce in comune, un file `⭐` e un file senza icona. Una seconda importazione non aggiunge nessun task.
+**Requisito.** La skill `import-task` si prova con un modello su una directory temporanea che contiene due file `🐶` con una voce in comune, un file `⭐` e un file senza icona. Una seconda importazione non aggiunge nessun task.

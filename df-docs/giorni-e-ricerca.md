@@ -14,7 +14,7 @@ JIRA-910623 already has an open day: 2026-12-17
 
 **Perché.** `close-day.py` non crea il giorno successivo quando tutti i task sono finiti.
 
-**Proposta.** La scelta del giorno sta in `start-tracker.py`: senza `--day`, lo script usa oggi, o il giorno lavorativo successivo se quello di oggi è chiuso. L'agente non calcola date.
+**Requisito.** La scelta del giorno sta in `start-tracker.py`: senza `--day`, lo script usa oggi, o il giorno lavorativo successivo se quello di oggi è chiuso. L'agente non calcola date.
 
 ## Chiusura in ritardo
 
@@ -26,7 +26,7 @@ JIRA-910623 already has an open day: 2026-12-17
 | giovedì 2026-12-17 | lunedì 2026-12-28 | lunedì 2026-12-28 |
 | giovedì 2026-12-17 | domenica 2026-12-27 | lunedì 2026-12-28 |
 
-**Proposta.** In questo caso `close-day.py` sceglie il giorno con `merge_destination`, la funzione di `merge-days.py`. Se il giorno di oggi è già chiuso, la destinazione è il giorno lavorativo successivo.
+**Requisito.** In questo caso `close-day.py` sceglie il giorno con `merge_destination`, la funzione di `merge-days.py`. Se il giorno di oggi è già chiuso, la destinazione è il giorno lavorativo successivo.
 
 ## Ricerca degli stream
 
@@ -34,6 +34,6 @@ JIRA-910623 already has an open day: 2026-12-17
 
 **Perché.** `ct-mode` lancia la ricerca a ogni avvio, e in un progetto grande visitare tutto l'albero richiede molti secondi. Le directory nascoste contengono anche copie degli stream, come i worktree sotto `.claude/`.
 
-**Proposta.** La regola vale per le directory sotto il punto di partenza. La ricerca funziona quindi anche quando parte da un worktree dentro `.claude/`, e un percorso esplicito in `--context` è sempre valido.
+**Requisito.** La regola vale per le directory sotto il punto di partenza. La ricerca funziona quindi anche quando parte da un worktree dentro `.claude/`, e un percorso esplicito in `--context` è sempre valido.
 
-**Proposta.** Le due ricerche usano una sola funzione, che scarta queste directory prima di entrarci, per esempio con `os.walk`. `future-activities` resta esclusa.
+**Requisito.** Le due ricerche usano una sola funzione, che scarta queste directory prima di entrarci, per esempio con `os.walk`. `future-activities` resta esclusa.
