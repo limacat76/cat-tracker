@@ -15,11 +15,10 @@ Add tasks to the open day of a stream. A task is something to do now, or a [remi
 2. Run `python3 <scripts>/add-task.py --workday <file> --text "<short text>"`. Repeat `--text` for more than one task.
 3. `--text` contains only the text of the task, without a number. The script writes the number.
 4. After each `--text`, pass `--in` and `--out` with the files that the user named for that task.
-5. If a task is already finished, pass `--done` after its `--text`. The script writes it as `- [x]`. `--done` applies only to the `--text` before it.
-6. To add steps under a task, pass `--parent <n>`, with the number written in the line of that task.
-7. To insert at a position, pass `--at <n>`. Several `--text` values enter in order from that position.
+5. If a task is already finished, pass `--done` after its `--text`. `--done` applies only to the `--text` before it.
+6. To add steps under a task, pass `--parent <n>`. To insert at a position, pass `--at <n>`. Several `--text` values enter in order from that position.
 
-The script refuses a closed day. The error names the open day of the stream, if there is one. Write the task there. If there is none, create the day as in step 1.
+If the script refuses a closed day, write the task in the open day that the error names. If it names none, create the day as in step 1.
 
 Examples:
 

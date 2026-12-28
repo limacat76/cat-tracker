@@ -49,7 +49,7 @@ With one file, use the first of these that applies:
 2. The folder of the file, if it already contains a Cat-Tracker workday.
 3. The stream that the user names when you ask.
 
-The tasks go in the open day of the stream, even when it is not today. If no day is open, `start-tracker.py` creates one.
+The tasks go in the open day of the stream, even when it is not today.
 
 ## Which entries
 
@@ -66,8 +66,7 @@ Two entries are the same when they have the same text and the same group. Ignore
 
 Write out the path of the stream directory in `--context`. A slug alone creates a new directory in the working directory.
 
-- If the stream has no open day, run `python3 <scripts>/start-tracker.py --context <stream path> --text "<short text>"` without `--day`. The script chooses the day. Repeat `--text` for each top-level task.
-- If the stream has an open day, run `python3 <scripts>/add-task.py --workday <file> --text "<short text>"`.
+- Follow the steps of [add-task](../add-task/SKILL.md). If no day is open, repeat `--text` in `start-tracker.py` for each top-level task.
 - Add the children of a group with `--parent <n>`. If the group is already in the open day, add the new children under it.
 
 When an entry names a file to read, pass that file with `--in` and take it out of the text. Write the path relative to the stream directory. Leave an absolute path as it is. For a stream in `Tickets/JIRA-910623/`:
