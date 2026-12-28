@@ -56,11 +56,15 @@ def workday_path(stream: Path, day: date) -> Path:
     return stream / f"{day.isoformat()}.md"
 
 
-def load_day(stream: Path, day: date) -> Workday:
-    path = workday_path(stream, day)
+def load_workday(path: Path) -> Workday:
     if not path.is_file():
         raise TrackerError(f"missing workday {path}")
-    workday = parse_workday(path)
+    return parse_workday(path)
+
+
+def load_day(stream: Path, day: date) -> Workday:
+    path = workday_path(stream, day)
+    workday = load_workday(path)
     if workday.day != day:
         raise TrackerError(f"{path} headline date does not match the file name")
     return workday
@@ -136,6 +140,14 @@ def open_days(stream: Path) -> list[tuple[Path, Workday]]:
 
 def open_day_names(stream: Path) -> str:
     return ", ".join(workday.day.isoformat() for _path, workday in open_days(stream))
+
+
+def require_open(path: Path, workday: Workday) -> None:
+    if workday.open:
+        return
+    names = open_day_names(path.parent)
+    hint = f"; the open day is {names}" if names else ""
+    raise TrackerError(f"{path} is closed{hint}")
 
 
 def skip_closed_days(stream: Path, day: date, working_days: tuple[str, ...]) -> date:
@@ -293,6 +305,19 @@ def postpone_task(
     return str(handoff)
 
 
+def save_workday(path: Path, workday: Workday, message: str) -> str:
+    write_workday(path, workday)
+    return f"{message}\n\n{workday.render_boxes()}"
+
+
+def show_tasks(workday_file: str) -> str:
+    path = Path(workday_file)
+    workday = load_workday(path)
+    if workday.open and workday.render() != path.read_text(encoding="utf-8"):
+        write_workday(path, workday)
+    return workday.render_boxes()
+
+
 def add_task(
     workday_file: str,
     tasks: list[Task],
@@ -300,18 +325,12 @@ def add_task(
     at: int | None = None,
 ) -> str:
     path = Path(workday_file)
-    if not path.is_file():
-        raise TrackerError(f"missing workday {path}")
+    workday = load_workday(path)
     if not tasks:
         raise TrackerError("pass at least one --text")
-    workday = parse_workday(path)
-    if not workday.open:
-        names = open_day_names(path.parent)
-        hint = f"; the open day is {names}" if names else ""
-        raise TrackerError(f"{path} is closed{hint}")
+    require_open(path, workday)
     insert_among_siblings(sibling_list(workday, parent), tasks, at)
-    write_workday(path, workday)
-    return f"added {len(tasks)} task(s)"
+    return save_workday(path, workday, f"added {len(tasks)} task(s)")
 
 
 def sibling_list(workday: Workday, parent: int | None) -> list[Task]:
@@ -339,9 +358,7 @@ def move_task(
     at: int | None = None,
 ) -> str:
     path = Path(workday_file)
-    if not path.is_file():
-        raise TrackerError(f"missing workday {path}")
-    workday = parse_workday(path)
+    workday = load_workday(path)
     task = task_by_number(workday, task_number)
     dest_parent = None if parent is None else task_by_number(workday, parent)
     if dest_parent is not None and contains_task(task, dest_parent):
@@ -349,38 +366,39 @@ def move_task(
     remove_task(workday, task)
     siblings = workday.tasks if dest_parent is None else dest_parent.children
     insert_among_siblings(siblings, [task], at)
-    write_workday(path, workday)
-    return f"moved task {task_number}: {task.text}"
+    return save_workday(path, workday, f"moved task {task_number}: {task.text}")
 
 
-def check_task(workday_file: str, task_number: int) -> str:
+def check_task(workday_file: str, task_number: int, reopen: bool = False) -> str:
     path = Path(workday_file)
-    workday = parse_workday(path)
+    workday = load_workday(path)
+    if reopen:
+        require_open(path, workday)
     task = task_by_number(workday, task_number)
+    verb = "reopen" if reopen else "check"
     if task.status == "partial":
-        raise TrackerError("cannot check a partial tree marker")
-    task.status = "done"
-    write_workday(path, workday)
-    return f"checked task {task_number}: {task.text}"
+        raise TrackerError(f"cannot {verb} a partial tree marker")
+    task.status = "open" if reopen else "done"
+    return save_workday(path, workday, f"{verb}ed task {task_number}: {task.text}")
 
 
-def add_out(workday_file: str, task_number: int, outs: list[str]) -> str:
-    if not outs:
-        raise TrackerError("pass at least one --out")
+def add_files(
+    workday_file: str, task_number: int, marker: str, files: list[str]
+) -> str:
     path = Path(workday_file)
-    workday = parse_workday(path)
+    workday = load_workday(path)
     task = task_by_number(workday, task_number)
-    for item in outs:
-        if item not in task.outs:
-            task.outs.append(item)
-    write_workday(path, workday)
-    return f"updated out: on task {task_number}"
+    paths = task.ins if marker == "in" else task.outs
+    for item in files:
+        if item not in paths:
+            paths.append(item)
+    return save_workday(path, workday, f"updated {marker}: on task {task_number}")
 
 
 def reopen_as_intent(task: Task) -> Task:
-    copy = task.copy()
-    copy.status = "open"
-    copy.children = [reopen_as_intent(child) for child in task.children]
+    copy = task.without_numbers()
+    for node in copy.walk():
+        node.status = "open"
     return copy
 
 
