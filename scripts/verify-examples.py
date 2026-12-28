@@ -30,6 +30,7 @@ def isolated_env(home: Path) -> dict[str, str]:
     env["HOME"] = str(home)
     env["GROK_HOME"] = str(home / "grok")
     env["CLAUDE_CONFIG_DIR"] = str(home / "claude")
+    env["CAT_TRACKER_TODAY"] = "2026-12-18"
     return env
 
 

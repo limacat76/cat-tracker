@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import os
 import re
 from datetime import date, datetime
 from pathlib import Path
 
-from .context import resolve_context, stream_slug
-from .errors import TrackerError
+from .context import directories_below, resolve_context, stream_slug
+from .errors import NotAWorkdayError, TrackerError
 from .setup import (
     detect_harness,
     find_project_setup,
@@ -38,7 +39,8 @@ Do not resume these. They are out of scope for the current stream.
 
 
 def today() -> date:
-    return date.today()
+    override = os.environ.get("CAT_TRACKER_TODAY")
+    return parse_day(override) if override else date.today()
 
 
 def parse_day(value: str | None, default: date | None = None) -> date:
@@ -92,6 +94,8 @@ def close_day(
             raise TrackerError(f"{dest_day.isoformat()} is not a working day")
     else:
         dest_day = next_working_day(source_day, working_days)
+        if dest_day <= today():
+            dest_day = merge_destination(stream, working_days)
     kept: list[Task] = []
     moved: list[Task] = []
     for task in source.tasks:
@@ -121,24 +125,34 @@ def close_day(
 def open_days(stream: Path) -> list[tuple[Path, Workday]]:
     found: list[tuple[Path, Workday]] = []
     for path in list_workdays(stream):
-        workday = parse_workday(path)
+        try:
+            workday = parse_workday(path)
+        except NotAWorkdayError:
+            continue
         if workday.open:
             found.append((path, workday))
     return found
 
 
-def merge_destination(
-    stream: Path, working_days: tuple[str, ...], cwd: Path | None
-) -> date:
-    current = today()
-    path = workday_path(stream, current)
-    if path.is_file() and not parse_workday(path).open:
-        return next_working_day(current, working_days)
-    if path.is_file():
-        return current
-    if is_working_day(current, working_days):
-        return current
-    return next_working_day(current, working_days)
+def open_day_names(stream: Path) -> str:
+    return ", ".join(workday.day.isoformat() for _path, workday in open_days(stream))
+
+
+def skip_closed_days(stream: Path, day: date, working_days: tuple[str, ...]) -> date:
+    while True:
+        path = workday_path(stream, day)
+        if not path.is_file() or parse_workday(path).open:
+            return day
+        day = next_working_day(day, working_days)
+
+
+def merge_destination(stream: Path, working_days: tuple[str, ...]) -> date:
+    day = today()
+    if not workday_path(stream, day).is_file() and not is_working_day(
+        day, working_days
+    ):
+        day = next_working_day(day, working_days)
+    return skip_closed_days(stream, day, working_days)
 
 
 def merge_days(context: str, cwd: Path | None = None) -> str:
@@ -147,7 +161,7 @@ def merge_days(context: str, cwd: Path | None = None) -> str:
     if len(opens) < 2:
         return "nothing to merge"
     working_days = load_working_days(cwd)
-    dest_day = merge_destination(stream, working_days, cwd)
+    dest_day = merge_destination(stream, working_days)
     dest_path = workday_path(stream, dest_day)
     slug = opens[0][1].slug
     dest = None
@@ -190,14 +204,7 @@ def find_open_days(path_value: str | None = None, cwd: Path | None = None) -> st
     if not root.exists():
         raise TrackerError(f"path {root} does not exist")
     streams: dict[Path, list[str]] = {}
-    candidates = [root] if root.is_dir() else []
-    if root.is_dir():
-        candidates.extend(path for path in root.rglob("*") if path.is_dir())
-    for directory in candidates:
-        if directory.name in {".git", "future-activities"}:
-            continue
-        if any(part in {".git", "future-activities"} for part in directory.parts):
-            continue
+    for directory in [root, *directories_below(root)]:
         days = []
         for workday_file in list_workdays(directory):
             try:
@@ -255,7 +262,7 @@ def postpone_task(
     future_dir = stream / "future-activities"
     future_dir.mkdir(parents=True, exist_ok=True)
     handoff = future_dir / f"{file_slug}.md"
-    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    stamp = f"{today().isoformat()} {datetime.now():%H:%M}"
     reason = why or "fuori da questo stream. Il lavoro si farà in un nuovo stream."
     body = [
         f"# {text}",
@@ -288,23 +295,23 @@ def postpone_task(
 
 def add_task(
     workday_file: str,
-    texts: list[str],
-    groups: list[tuple[list[str], list[str]]],
+    tasks: list[Task],
     parent: int | None = None,
     at: int | None = None,
 ) -> str:
     path = Path(workday_file)
     if not path.is_file():
         raise TrackerError(f"missing workday {path}")
-    if not texts:
+    if not tasks:
         raise TrackerError("pass at least one --text")
     workday = parse_workday(path)
-    created = []
-    for text, (ins, outs) in zip(texts, groups, strict=True):
-        created.append(Task(status="open", text=text, ins=ins, outs=outs))
-    insert_among_siblings(sibling_list(workday, parent), created, at)
+    if not workday.open:
+        names = open_day_names(path.parent)
+        hint = f"; the open day is {names}" if names else ""
+        raise TrackerError(f"{path} is closed{hint}")
+    insert_among_siblings(sibling_list(workday, parent), tasks, at)
     write_workday(path, workday)
-    return f"added {len(created)} task(s)"
+    return f"added {len(tasks)} task(s)"
 
 
 def sibling_list(workday: Workday, parent: int | None) -> list[Task]:
@@ -396,8 +403,7 @@ def start_tracker(
     context: str,
     day_value: str | None = None,
     source: str | None = None,
-    texts: list[str] | None = None,
-    groups: list[tuple[list[str], list[str]]] | None = None,
+    new_tasks: list[Task] | None = None,
     cwd: Path | None = None,
 ) -> str:
     root = cwd or Path.cwd()
@@ -406,7 +412,13 @@ def start_tracker(
         stream = (root / context).resolve()
     else:
         stream = stream.resolve()
-    day = parse_day(day_value)
+    names = open_day_names(stream)
+    if names:
+        raise TrackerError(f"{stream.name} already has an open day: {names}")
+    if day_value is not None:
+        day = parse_day(day_value)
+    else:
+        day = skip_closed_days(stream, today(), load_working_days(cwd))
     path = workday_path(stream, day)
     if path.exists():
         raise TrackerError(f"{path} already exists")
@@ -414,10 +426,7 @@ def start_tracker(
     if source:
         origin = resolve_context(source, cwd)
         tasks.extend(collect_intent(origin))
-    if texts:
-        groups = groups or [([], []) for _ in texts]
-        for text, (ins, outs) in zip(texts, groups, strict=True):
-            tasks.append(Task(status="open", text=text, ins=ins, outs=outs))
+    tasks.extend(new_tasks or [])
     if not tasks:
         raise TrackerError("start-tracker.py needs --text or --from")
     created = not stream.is_dir()

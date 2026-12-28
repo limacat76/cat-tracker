@@ -17,6 +17,7 @@ from .ops import (
     write_setup,
 )
 from .setup import DEFAULT_DAYS, detect_harness, resolve_setup
+from .workday import Task
 
 
 def run(handler) -> int:
@@ -30,9 +31,9 @@ def run(handler) -> int:
     return 0
 
 
-def parse_task_groups(
+def parse_tasks(
     argv: list[str] | None, require_workday: bool
-) -> tuple[argparse.Namespace, list[str], list[tuple[list[str], list[str]]]]:
+) -> tuple[argparse.Namespace, list[Task]]:
     parser = argparse.ArgumentParser()
     if require_workday:
         parser.add_argument("--workday", required=True)
@@ -44,24 +45,24 @@ def parse_task_groups(
         parser.add_argument("--from", dest="source")
     tokens = list(argv if argv is not None else sys.argv[1:])
     filtered: list[str] = []
-    texts: list[str] = []
-    groups: list[tuple[list[str], list[str]]] = []
-    current = -1
+    tasks: list[Task] = []
     index = 0
     while index < len(tokens):
         token = tokens[index]
         if token == "--text":
             if index + 1 >= len(tokens):
                 raise TrackerError("--text needs a value")
-            texts.append(tokens[index + 1])
-            groups.append(([], []))
-            current += 1
+            tasks.append(Task(status="open", text=tokens[index + 1]))
             index += 2
             continue
+        if token in {"--in", "--out", "--done"} and not tasks:
+            raise TrackerError(f"{token} needs a preceding --text")
+        if token == "--done":
+            tasks[-1].status = "done"
+            index += 1
+            continue
         if token in {"--in", "--out"}:
-            if current < 0:
-                raise TrackerError(f"{token} needs a preceding --text")
-            bucket = groups[current][0] if token == "--in" else groups[current][1]
+            bucket = tasks[-1].ins if token == "--in" else tasks[-1].outs
             index += 1
             if index >= len(tokens) or tokens[index].startswith("--"):
                 raise TrackerError(f"{token} needs at least one path")
@@ -72,7 +73,7 @@ def parse_task_groups(
         filtered.append(token)
         index += 1
     args = parser.parse_args(filtered)
-    return args, texts, groups
+    return args, tasks
 
 
 def close_day_main(argv: list[str] | None = None) -> int:
@@ -118,16 +119,16 @@ def postpone_task_main(argv: list[str] | None = None) -> int:
 
 def add_task_main(argv: list[str] | None = None) -> int:
     def handler() -> str:
-        args, texts, groups = parse_task_groups(argv, require_workday=True)
-        return add_task(args.workday, texts, groups, args.parent, args.at)
+        args, tasks = parse_tasks(argv, require_workday=True)
+        return add_task(args.workday, tasks, args.parent, args.at)
 
     return run(handler)
 
 
 def start_tracker_main(argv: list[str] | None = None) -> int:
     def handler() -> str:
-        args, texts, groups = parse_task_groups(argv, require_workday=False)
-        return start_tracker(args.context, args.day, args.source, texts, groups)
+        args, tasks = parse_tasks(argv, require_workday=False)
+        return start_tracker(args.context, args.day, args.source, tasks)
 
     return run(handler)
 
