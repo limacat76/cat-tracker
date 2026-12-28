@@ -25,6 +25,12 @@ After the headline come the tasks. Each task is one checkbox line.
 
 `in:` and `out:` are optional. Paths sit in backticks. A line with neither marker is valid. Put nothing else on the line.
 
+A reminder is a top-level task with a full date in parentheses at the end of its text. Reminders are the last tasks of the list. Do not do a reminder before its date.
+
+```markdown
+- [ ] call Gertie (2027-01-04)
+```
+
 These `in:` lists name the same files:
 
 ```markdown

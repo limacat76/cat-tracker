@@ -29,6 +29,8 @@ amici-animali - 2026-12-19 - 😺
 
 Name at least one task. An empty stream cannot be created. To start on another date, name that date.
 
+A stream has one open day at a time. If the stream already has an open day, the agent adds the tasks there.
+
 Git ignores the new stream, because its directory contains a `.gitignore` with `*`. To version the stream, delete that `.gitignore`. No script writes it again.
 
 **Warning.** `git worktree remove` and `git clean -fdX` delete ignored streams without asking.
@@ -38,6 +40,15 @@ Git ignores the new stream, because its directory contains a `.gitignore` with `
 Say: add make Gertie the goose fly in the oven.
 
 The new task goes at the end of the list. To put it elsewhere, say so, for example: put it first.
+
+If the work is already finished, say so: add wash the hippo, already done. The agent writes the task with its box checked.
+
+To be reminded of something on a date, say: on Monday remind me to call Gertie. The reminder stays at the end of the list, with its date, and the agent does not do it before that date:
+
+```markdown
+- [ ] walk the goldfish
+- [ ] call Gertie (2027-01-04)
+```
 
 ### 3. Check off finished work
 
@@ -58,6 +69,8 @@ Postpone is not delete. To remove a postponed activity, delete its line from `fu
 Say: close the day.
 
 The workday gets the star. Unfinished tasks move to the next working day. Finished tasks stay. If every task is done, no new workday is created.
+
+If you close a day late, unfinished tasks move to today, not to a day in the past. If today is already closed or is not a working day, they move to the next working day.
 
 If more than one stream is open, name the stream: close the day for `amici-animali`.
 
@@ -98,6 +111,20 @@ The new workday holds the remaining steps:
 
 Check a task and its steps separately. When the last step is done, ask to check the parent task too.
 
+## Import tasks from files
+
+If you have tasks in notes or checklists, the agent can move them into a stream. Name a file, or a directory with an optional name pattern:
+
+```text
+/ct:import-task Tickets/ "*-handoff.md"
+```
+
+With a directory, each folder that contains imported files becomes a stream, and its workday goes in that folder. If you give no pattern, the agent lists the files that contain open checkboxes and asks which ones to import. With one file, the agent asks for the stream if it cannot tell which one you want.
+
+Only unfinished tasks are imported. A task that is already in the stream is not added again. Questions that wait for an answer do not become tasks. The agent lists them at the end.
+
+After the import, the agent puts a star `⭐` on the first line of the file. The file stays where it is, and the next import skips it. To import it again, remove the star. A file with `🐶` on the first line, or with no icon, is imported.
+
 ## Choose working days
 
 With no setup, working days are Monday to Friday. Closing Friday moves unfinished work to Monday. Holidays are ignored.
@@ -120,6 +147,7 @@ A sentence is usually enough. In Claude Code you can also type the skill command
 | Work on a stream for the whole chat | "let's use Cat-Tracker" | `/ct:ct-mode` |
 | Start a line of work | "create a tracker amici-animali with…" | `/ct:start-tracker` |
 | Add tasks or steps | "add…" | `/ct:add-task` |
+| Import tasks from files | "import the tasks in Tickets/" | `/ct:import-task` |
 | Check off a task | "I compiled the player, check it off" | none, just ask |
 | Change the order | "move launch to the end" | none, just ask |
 | Postpone | "postpone…" | `/ct:postpone-task` |
@@ -164,6 +192,6 @@ The format details are in [format.md](format.md).
 
 **A stream has more than one open workday.** This happens when older days were not closed. The agent offers to merge them. If you agree, unfinished tasks go into one workday and the other days close.
 
-**A stream does not appear in the open list.** The search starts in the folder where you are working. Check that you are in the right folder, or tell the agent where to search.
+**A stream does not appear in the open list.** The search starts in the folder where you are working. Check that you are in the right folder, or tell the agent where to search. The search skips `node_modules` and directories whose name starts with a dot.
 
 **You updated the plugin, but the agent still behaves as before.** Open a new session. The current session can still use the old instructions.

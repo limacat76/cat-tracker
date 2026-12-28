@@ -99,7 +99,7 @@ Other marks, such as `- [~]`, struck text, or notes under the line, are not part
 - Paths sit in backticks.
 - A space after `in:` or `out:` is optional. Commas between paths are optional. These lists name the same files: `in:`a.md`,`quack.mp3`` and `in: `a.md`, `quack.mp3``. The older form `in: `a.md` `quack.mp3`` names the same files too.
 - Scripts write a space after `in:` and after `out:`, and they write no commas between paths.
-- Put nothing else on the line. No result, no date, no worker name.
+- Put nothing else on the line. No result, no worker name. The only date is the date of a reminder.
 
 `out:` holds results, analyses, and other notes for this stream. A question, a document request, or an analysis that does not become product code can be an `out:` file. On stream `amici-animali`, `report_lavaggio_ippopotamo.md` is a valid `out:`. A verification report for the stream is a valid `out:` too.
 
@@ -119,7 +119,29 @@ Result:
 
 Without `--at`, `add-task.py` appends. `--at <n>` inserts at a 1-based position among siblings. Without `--parent`, siblings are the top level. With `--parent`, siblings are that parent's children. Several `--text` values with `--at` enter in order, starting at `--at`. An `--at` past the end is refused. `--at` equal to the sibling count plus one is the same as append.
 
+`--done` after a `--text` writes that task as `- [x]`. It applies only to the `--text` before it. `start-tracker.py` accepts it too.
+
+```text
+python3 scripts/add-task.py --workday JIRA-910623/2026-12-28.md --text "wash the hippo" --done --text "walk the goldfish"
+```
+
+```markdown
+- [x] wash the hippo
+- [ ] walk the goldfish
+```
+
+`add-task.py` refuses to write to a closed day.
+
 `move-task.py` moves a task that is already written. It is not a user skill. `--task` is the 1-based number in file order. `--at` and `--parent` use the same model as `add-task.py`. The script removes the task, then inserts it. Children move with the task.
+
+## Reminders
+
+A reminder is a top-level task with a full date in parentheses at the end of its text. Reminders are the last tasks of the list. The agent does not do a reminder before its date.
+
+```markdown
+- [ ] wash the hippo
+- [ ] call Gertie (2027-01-04)
+```
 
 ## Trees
 
