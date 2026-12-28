@@ -1,0 +1,18 @@
+{
+  "ablation": {
+    "result": "none"
+  },
+  "files": {
+    "docs/format.md": "bc0eb1741f9317eaf434444390410775f122da3e13e51caf02b82b7aece9d994",
+    "skills/add-task/SKILL.md": "910b0942e5ad18afe4a94ebfdad0457ed7dd69553a3f5d2d5efe3d3ec3205462",
+    "skills/close-day/SKILL.md": "23bee4f83993facc1e5562c6e60e32f96ad61519dfd0c2eb9c489040e39a029e",
+    "skills/ct-mode/SKILL.md": "64955420369ce8c927bd3062e6d80b7fdb03be45cea4371cbbd6247902ce839a",
+    "skills/ct-mode/references/workday-format.md": "52b5785550d84e6e193286c944ed8505e568e18a837df091a591e809519bcc4c",
+    "skills/find-open-days/SKILL.md": "7dbb087ad69234f4a1efb0b27f8b932cd38ce1d598bdf686ffbb19ff37e70114",
+    "skills/import-task/SKILL.md": "63f1b2e7662e41244ddf75355fefbd602f12238129b120fdf1d775305afa24ae",
+    "skills/postpone-task/SKILL.md": "698b1472651dacc1886c17e7cd917ce256ed836d5c43fabf64b6c3bc29a6d509",
+    "skills/run-task/SKILL.md": "01e0b67cb207bf4887fae8d0e0f839434f05f632c0198df9a8fcb042d33ad602",
+    "skills/setup-cat-tracker/SKILL.md": "0a46d0ece2b477eef01c261c65a6c45d983a8014001e47ceb095f18bc7bbc66a",
+    "skills/start-tracker/SKILL.md": "a6e6ca4329a8852f1dd22553c31549f3282bf5d0c062bbed0c98c13f176f0756"
+  }
+}
