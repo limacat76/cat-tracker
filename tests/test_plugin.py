@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 SKILLS = ROOT / "skills"
+DOCS = ROOT / "docs"
 EXAMPLES = ROOT / "tests" / "examples"
 
 HARNESS_ENV_KEYS = (
@@ -51,6 +52,15 @@ def run_script(
         capture_output=True,
         check=False,
     )
+
+
+def heading_anchors(path: Path) -> set[str]:
+    """The names that a link can use after `#`, as GitHub makes them."""
+    headings = re.findall(r"^#+ (.+)$", path.read_text(encoding="utf-8"), re.MULTILINE)
+    return {
+        re.sub(r"[^\w\- ]", "", heading.lower()).strip().replace(" ", "-")
+        for heading in headings
+    }
 
 
 class PluginTests(unittest.TestCase):
@@ -810,6 +820,58 @@ class PluginTests(unittest.TestCase):
             for name in {first or second for first, second in names}:
                 with self.subTest(file=str(path.relative_to(SKILLS)), script=name):
                     self.assertTrue((SCRIPTS / name).is_file())
+
+    def test_links_between_texts_lead_somewhere(self) -> None:
+        for path in [ROOT / "README.md", *DOCS.glob("*.md"), *SKILLS.rglob("*.md")]:
+            for link in re.findall(
+                r"\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")
+            ):
+                if "://" in link:
+                    continue
+                name, _, anchor = link.partition("#")
+                target = (path.parent / name).resolve() if name else path
+                with self.subTest(file=str(path.relative_to(ROOT)), link=link):
+                    self.assertTrue(target.is_file(), "the linked file does not exist")
+                    if anchor:
+                        self.assertIn(
+                            anchor, heading_anchors(target), "no heading has this name"
+                        )
+
+    def test_agent_instructions_in_docs_are_the_ones_scripts_write(self) -> None:
+        self.start_stream(self.tmp / "demo")
+        written = (self.tmp / "demo" / "2026-12-18.md").read_text(encoding="utf-8")
+        heading = "## Agent instructions\n"
+        expected = heading + written.split(heading)[1]
+        copies = 0
+        for path in [*DOCS.glob("*.md"), *SKILLS.rglob("*.md")]:
+            for block in re.findall(
+                r"^```markdown\n(.*?)^```$",
+                path.read_text(encoding="utf-8"),
+                re.MULTILINE | re.DOTALL,
+            ):
+                if heading not in block:
+                    continue
+                copies += 1
+                with self.subTest(file=str(path.relative_to(ROOT))):
+                    self.assertEqual(
+                        block[block.index(heading) :],
+                        expected,
+                        "copy the text of REMINDER in scripts/cat_tracker/workday.py",
+                    )
+        self.assertGreater(copies, 0)
+
+    def test_examples_are_in_the_state_before_close_day(self) -> None:
+        for name in ("JIRA-910623", "write-chapter"):
+            with self.subTest(stream=name):
+                days = sorted(EXAMPLES.joinpath(name).glob("????-??-??.md"))
+                self.assertEqual(
+                    [day.name for day in days],
+                    ["2026-12-18.md"],
+                    "the examples are not streams in use: "
+                    "run the scripts on a copy, and restore tests/examples with git",
+                )
+                headline = days[0].read_text(encoding="utf-8").splitlines()[0]
+                self.assertEqual(headline, f"{name} - 2026-12-18 - 😺")
 
     def test_add_task_at_inserts_among_siblings(self) -> None:
         stream = self.tmp / "insert"
