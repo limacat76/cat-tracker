@@ -1,9 +1,13 @@
 # Open questions
 
-## Which version has this change?
+## Does the script tell the user when it had to guess a level?
 
-`.claude-plugin/plugin.json` and `.grok-plugin/plugin.json` are at 0.4.1.
+When a line is indented less than the line before it and matches no open level, the script chooses the level. The script can correct the indent silently, or also show the result so that the user can confirm it.
 
-**Proposal.** 0.5.0, in both files, because each new feature so far raised the second number.
+**Proposal.** The script corrects the file and prints one line for each of these tasks, before the numbered boxes:
 
-0.4.2 perché non stiamo cambiando l'interfaccia verso l'utente. 
+```text
+the indent of task 5 matched no level: "ubriaco" is now a step of task 4, "ciao"
+```
+
+The agent already shows the user the message of a script, so the skills stay as they are. If the level is wrong, `move-task.py` corrects it.
