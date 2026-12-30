@@ -6,9 +6,9 @@
 
 **Why.** It is a reminder to the implementer, and it has to arrive in time: a new eval case has to run and fail before the edit of the skill.
 
-**Requirement.** "Before you change the behavior of a skill" sends the reader to `docs/EVALS.md`, which says which evals to run, how much they can cost, and when to stop and ask the user.
+**Requirement.** "Before you change the behavior of a skill" sends the reader to `docs/architecture/EVALS.md`, which says which evals to run, how much they can cost, and when to stop and ask the user.
 
-Ok, let's also move `docs/EVALS.md` to `docs/architecture/EVALS.md`
+**Requirement.** `docs/EVALS.md` moves to `docs/architecture/EVALS.md`, with the same content.
 
 **Requirement.** "Before you commit" applies to every change, also in `scripts/` and `evals/`. It asks for the unit tests and for the two Ruff commands.
 
@@ -27,7 +27,7 @@ Ok, let's also move `docs/EVALS.md` to `docs/architecture/EVALS.md`
 
 ## Before you change the behavior of a skill
 
-Read [docs/EVALS.md](docs/EVALS.md) before you edit the skill or start a session. It says which evals to run, how much they can cost, and when to stop and ask the user. The new case comes first: it has to fail before the edit.
+Read [docs/architecture/EVALS.md](docs/architecture/EVALS.md) before you edit the skill or start a session. It says which evals to run, how much they can cost, and when to stop and ask the user. The new case comes first: it has to fail before the edit.
 
 ## Before you commit
 
@@ -50,8 +50,24 @@ uvx ruff@0.17.8 format .
 To change the plugin, read [AGENTS.md](AGENTS.md). Each pull request is checked against the rules in `.duck-flamingo/rules/`, with [Duck Flamingo](https://github.com/limacat76/duck-flamingo). The rules are plain text, so you can read them without the plugin.
 ```
 
+**Proposal.** The whole section "Instructions for agents" is deleted, and "Contributing" follows "Skills".
+
+**Why.** An agent that uses the plugin loads the skills, and they already contain what the section says:
+
+| In the section | Where it is |
+|---|---|
+| Stay in the working directory, call each script by path | "Rules" in `skills/ct-mode/SKILL.md` |
+| The example commands, `--context`, `--task`, and `--parent` | "Rules" and "From request to command" in `skills/ct-mode/SKILL.md`, and the skill of each command |
+| The default working days, `--show`, and the project override | `skills/setup-cat-tracker/SKILL.md`, and "Choose working days" in `docs/usage.md` |
+| The link to `docs/format.md` | The first part of the README |
+| The link to `workday-format.md` | The end of `skills/ct-mode/SKILL.md` |
+
 ## The test of the links
 
 **Requirement.** `test_links_between_texts_lead_somewhere`, in `tests/test_plugin.py`, also reads `AGENTS.md`.
 
-**Why.** Today it reads the README, `docs/`, and `skills/`, so a broken link to `docs/EVALS.md` would go unnoticed.
+**Why.** Today it reads the README, `docs/`, and `skills/`, so a broken link from `AGENTS.md` to `docs/architecture/EVALS.md` would go unnoticed.
+
+**Proposal.** The same test reads `docs/` with its subdirectories: `DOCS.rglob("*.md")` in place of `DOCS.glob("*.md")`.
+
+**Why.** `EVALS.md` has links to its own headings, and `glob` finds only the files directly in `docs/`.
