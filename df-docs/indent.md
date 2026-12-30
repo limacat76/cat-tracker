@@ -4,7 +4,7 @@ The change is in `parse_workday` and `TASK_RE`, in `scripts/cat_tracker/workday.
 
 ## Levels
 
-**Requirement.** The level of a line comes from the comparison of its indent with the levels that are open, as in Python.
+**Proposal.** The level of a line comes from the comparison of its indent with the levels that are open, as in Python.
 
 **Why.** Many editors indent a Markdown list by four spaces or by a tab. A workday edited by hand has to keep working with them.
 
@@ -14,7 +14,7 @@ The change is in `parse_workday` and `TASK_RE`, in `scripts/cat_tracker/workday.
 | Equal to an open level | A sibling of the last task at that level |
 | Less than the line before it, and equal to no open level | Error |
 
-**Requirement.** An indent can contain spaces and tabs. An indent whose level depends on the width of a tab is an error.
+**Proposal.** An indent can contain spaces and tabs. An indent whose level depends on the width of a tab is an error.
 
 **Requirement.** The scripts write two spaces for each level. The next change through a script makes the indent of the whole file uniform.
 
@@ -55,7 +55,7 @@ Blank lines do not count.
 
 ## Errors
 
-**Requirement.** A line that is indented less and matches no open level gives the message `unindent does not match any outer level`.
+**Proposal.** A line that is indented less and matches no open level gives the message `unindent does not match any outer level`.
 
 ```markdown
 - [ ] wash the hippo
