@@ -96,6 +96,9 @@ class PluginTests(unittest.TestCase):
         env = {**self.env, "CAT_TRACKER_TODAY": today}
         return self.run_plugin(name, *args, cwd=cwd, env=env)
 
+    def stream_files(self, stream: Path) -> dict[str, bytes]:
+        return {path.name: path.read_bytes() for path in stream.iterdir()}
+
     def task_lines(self, path: Path) -> list[str]:
         lines = path.read_text(encoding="utf-8").splitlines()
         return [line for line in lines if line.lstrip().startswith("- [")]
@@ -278,6 +281,192 @@ class PluginTests(unittest.TestCase):
         )
         self.assertEqual(self.task_lines(sunday), ["- [ ] 1: sunday work"])
 
+    def test_close_day_without_day_chooses_the_days(self) -> None:
+        cases = {
+            "today open, and an older open day": (
+                "2026-12-30",
+                {
+                    "2026-12-28": ("😺", "- [ ] 1: old"),
+                    "2026-12-30": ("😺", "- [ ] 1: wash"),
+                },
+                "closed 2026-12-30 -> 2026-12-31\n",
+                {
+                    "2026-12-28": ("😺", "- [ ] 1: old"),
+                    "2026-12-30": ("⭐️",),
+                    "2026-12-31": ("😺", "- [ ] 1: wash"),
+                },
+            ),
+            "one day left open": (
+                "2026-12-30",
+                {"2026-12-28": ("😺", "- [ ] 1: wash")},
+                "closed 2026-12-28 -> 2026-12-30\n",
+                {"2026-12-28": ("⭐️",), "2026-12-30": ("😺", "- [ ] 1: wash")},
+            ),
+            "several days left open": (
+                "2026-12-30",
+                {
+                    "2026-12-24": ("😺", "- [x] 1: fed"),
+                    "2026-12-28": ("😺", "- [x] 1: done", "- [ ] 2: wash"),
+                    "2026-12-29": ("😺", "- [ ] 1: wash", "- [ ] 2: walk"),
+                    "2026-12-31": ("😺", "- [ ] 1: later"),
+                },
+                (
+                    "closed 2026-12-24\n"
+                    "closed 2026-12-28 -> 2026-12-30\n"
+                    "closed 2026-12-29 -> 2026-12-30\n"
+                ),
+                {
+                    "2026-12-24": ("⭐️", "- [x] 1: fed"),
+                    "2026-12-28": ("⭐️", "- [x] 1: done"),
+                    "2026-12-29": ("⭐️",),
+                    "2026-12-30": ("😺", "- [ ] 2: wash", "- [ ] 3: walk"),
+                    "2026-12-31": ("😺", "- [ ] 1: later"),
+                },
+            ),
+            "today closed": (
+                "2026-12-30",
+                {
+                    "2026-12-28": ("😺", "- [ ] 1: wash"),
+                    "2026-12-30": ("⭐️", "- [x] 1: done"),
+                },
+                "closed 2026-12-28 -> 2026-12-31\n",
+                {
+                    "2026-12-28": ("⭐️",),
+                    "2026-12-30": ("⭐️", "- [x] 1: done"),
+                    "2026-12-31": ("😺", "- [ ] 1: wash"),
+                },
+            ),
+            "today not a working day": (
+                "2026-12-27",
+                {
+                    "2026-12-23": ("😺", "- [ ] 1: wash"),
+                    "2026-12-24": ("😺", "- [ ] 2: walk"),
+                },
+                "closed 2026-12-23 -> 2026-12-28\nclosed 2026-12-24 -> 2026-12-28\n",
+                {
+                    "2026-12-23": ("⭐️",),
+                    "2026-12-24": ("⭐️",),
+                    "2026-12-28": ("😺", "- [ ] 1: wash", "- [ ] 2: walk"),
+                },
+            ),
+        }
+        for number, (name, case) in enumerate(cases.items()):
+            today, before, output, after = case
+            with self.subTest(name):
+                stream = self.tmp / f"demo-{number}"
+                for day, (icon, *tasks) in before.items():
+                    self.write_day(stream, day, icon, *tasks)
+                result = self.run_on(today, "close-day.py", "--context", str(stream))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, output)
+                found = {}
+                for path in stream.iterdir():
+                    headline = path.read_text(encoding="utf-8").splitlines()[0]
+                    found[path.stem] = (headline.split()[-1], *self.task_lines(path))
+                self.assertEqual(found, after)
+
+    def test_close_day_without_a_day_to_close_changes_nothing(self) -> None:
+        cases = {
+            "later": (
+                {"2026-12-30": "⭐️", "2026-12-31": "😺", "2027-01-04": "😺"},
+                "later has no open day until 2026-12-31; pass --day to close it\n",
+            ),
+            "closed": ({"2026-12-30": "⭐️"}, "closed has no open day\n"),
+            "empty": ({}, "empty has no open day\n"),
+        }
+        for name, (days, message) in cases.items():
+            with self.subTest(name):
+                stream = self.tmp / name
+                stream.mkdir()
+                for day, icon in days.items():
+                    self.write_day(stream, day, icon, "- [ ] 1: wash")
+                before = self.stream_files(stream)
+                result = self.run_on(
+                    "2026-12-30", "close-day.py", "--context", str(stream)
+                )
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual((result.stdout, result.stderr), ("", message))
+                self.assertEqual(self.stream_files(stream), before)
+
+    def test_close_day_moves_several_days_to_the_chosen_day(self) -> None:
+        stream = self.tmp / "demo"
+        self.write_day(stream, "2026-12-28", "😺", "- [ ] 1: wash")
+        self.write_day(stream, "2026-12-29", "😺", "- [ ] 2: walk")
+        result = self.run_on(
+            "2026-12-30", "close-day.py", "--context", str(stream), "--to", "2027-01-04"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout,
+            "closed 2026-12-28 -> 2027-01-04\nclosed 2026-12-29 -> 2027-01-04\n",
+        )
+        self.assertEqual(
+            self.task_lines(stream / "2027-01-04.md"),
+            ["- [ ] 1: wash", "- [ ] 2: walk"],
+        )
+        self.assertFalse((stream / "2026-12-30.md").exists())
+
+    def test_close_day_that_is_refused_changes_no_file(self) -> None:
+        stream = self.tmp / "demo"
+        self.write_day(stream, "2026-12-28", "😺", "- [ ] 1: wash")
+        self.write_day(stream, "2026-12-29", "😺", "- [ ] 2: walk")
+        self.write_day(stream, "2026-12-31", "⭐️", "- [x] 1: done")
+        before = self.stream_files(stream)
+        same_day = "cannot move tasks to 2026-12-29, because that day closes"
+        for args, message in (
+            (("--to", "2026-12-29"), same_day),
+            (("--day", "2026-12-29", "--to", "2026-12-29"), same_day),
+            (("--to", "2026-12-31"), "is already closed"),
+            (("--to", "2027-01-02"), "2027-01-02 is not a working day"),
+        ):
+            with self.subTest(args=args):
+                result = self.run_on(
+                    "2026-12-30", "close-day.py", "--context", str(stream), *args
+                )
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(message, result.stderr)
+                self.assertEqual(self.stream_files(stream), before)
+
+    def test_unreadable_older_day_stops_only_a_late_close(self) -> None:
+        stream = self.tmp / "demo"
+        self.write_day(stream, "2026-12-28", "😺", "- [ ] 1: wash")
+        self.write_day(stream, "2026-12-29", "😺", "not a checkbox")
+        before = self.stream_files(stream)
+        late = self.run_on("2026-12-30", "close-day.py", "--context", str(stream))
+        self.assertEqual(late.returncode, 1)
+        self.assertIn("2026-12-29.md:3 is not a checkbox", late.stderr)
+        self.assertEqual(self.stream_files(stream), before)
+        self.write_day(stream, "2026-12-30", "😺", "- [ ] 1: walk")
+        closed = self.run_on("2026-12-30", "close-day.py", "--context", str(stream))
+        self.assertEqual(closed.stdout, "closed 2026-12-30 -> 2026-12-31\n")
+
+    def test_close_several_days_names_the_corrected_indents_last(self) -> None:
+        stream = self.tmp / "demo"
+        for day, first, second in (
+            ("2026-12-28", 1, 2),
+            ("2026-12-29", 3, 4),
+            ("2026-12-30", 5, 6),
+        ):
+            tasks = (f"  - [ ] {first}: t{first}", f"- [ ] {second}: t{second}")
+            self.write_day(stream, day, "😺", *tasks)
+        result = self.run_on(
+            "2026-12-31", "close-day.py", "--context", str(stream), "--to", "2027-01-04"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "closed 2026-12-28 -> 2027-01-04",
+                "closed 2026-12-29 -> 2027-01-04",
+                "closed 2026-12-30 -> 2027-01-04",
+                *(
+                    f'the indent of task {number} matched no level: "t{number}" '
+                    "is now a top-level task"
+                    for number in (2, 4, 6)
+                ),
+            ],
+        )
+
     def test_searches_skip_hidden_directories_and_node_modules(self) -> None:
         for parent in (".claude/worktrees/copy", "node_modules/pkg", "work"):
             self.write_day(
@@ -290,7 +479,7 @@ class PluginTests(unittest.TestCase):
             with self.subTest(start=start):
                 listed = self.run_plugin("find-open-days.py", cwd=start)
                 self.assertEqual(listed.returncode, 0, listed.stderr)
-                self.assertEqual(listed.stdout, "demo\n")
+                self.assertEqual(listed.stdout, "demo 2026-12-18\n")
 
         by_slug = self.run_plugin(
             "postpone-task.py", "--context", "demo", "--text", "later", cwd=self.tmp
@@ -322,7 +511,7 @@ class PluginTests(unittest.TestCase):
             self.write_day(elsewhere / "demo", "2026-12-18", "😺", "- [ ] x")
             (self.tmp / "link").symlink_to(elsewhere / "demo")
             listed = self.run_plugin("find-open-days.py", cwd=self.tmp)
-            self.assertEqual(listed.stdout, "demo\n", listed.stderr)
+            self.assertEqual(listed.stdout, "demo 2026-12-18\n", listed.stderr)
         finally:
             shutil.rmtree(elsewhere)
 
