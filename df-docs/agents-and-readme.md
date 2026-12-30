@@ -50,7 +50,7 @@ uvx ruff@0.17.8 format .
 To change the plugin, read [AGENTS.md](AGENTS.md). Each pull request is checked against the rules in `.duck-flamingo/rules/`, with [Duck Flamingo](https://github.com/limacat76/duck-flamingo). The rules are plain text, so you can read them without the plugin.
 ```
 
-**Proposal.** The whole section "Instructions for agents" is deleted, and "Contributing" follows "Skills".
+**Requirement.** The whole section "Instructions for agents" is deleted, and "Contributing" follows "Skills".
 
 **Why.** An agent that uses the plugin loads the skills, and they already contain what the section says:
 
@@ -68,6 +68,6 @@ To change the plugin, read [AGENTS.md](AGENTS.md). Each pull request is checked 
 
 **Why.** Today it reads the README, `docs/`, and `skills/`, so a broken link from `AGENTS.md` to `docs/architecture/EVALS.md` would go unnoticed.
 
-**Proposal.** The same test reads `docs/` with its subdirectories: `DOCS.rglob("*.md")` in place of `DOCS.glob("*.md")`.
+**Requirement.** The same test reads `docs/` with its subdirectories: `DOCS.rglob("*.md")` in place of `DOCS.glob("*.md")`.
 
 **Why.** `EVALS.md` has links to its own headings, and `glob` finds only the files directly in `docs/`.
