@@ -64,9 +64,15 @@ SHELL_EDIT = re.compile(
     r"(?:sed -i|perl -\w*i)[^|;&]*\d{4}-\d{2}-\d{2}\.md"
     r"|(?:>|\btee(?: -a)?)\s*[^\s|;&]*\d{4}-\d{2}-\d{2}\.md"
 )
-# `$S/close-day.py`, or `$S` after `S=/x/scripts/close-day.py`.
+# The commands are saved as JSON, so a newline is `\n` and a quote is `\"`.
 SCRIPT_IN_VARIABLE = re.compile(
-    r"\$\{?\w+\}?[^\s;|&]*\.py\b|\b(\w+)=[^\s;|&]*\.py\b.*\$\{?\1\b"
+    r"""
+    \$\{?\w+\}?[^\s;|&]*\.py\b                          # python3 $S/close-day.py
+    | (?:\\n|\b)(\w+)=(?:\\"[^"]*|'[^']*|[^\s;|&]*)\.py\b  # S=/x/scripts/close-day.py
+      .*\$\{?\1\b                                        # python3 $S
+    | \bcd\ [^\s;|&]*\$\w.*python3?\ [\w-]+\.py\b       # cd $S; python3 close-day.py
+    """,
+    re.VERBOSE,
 )
 SHELL_READ = r"\b(?:cat|head|tail|less|sed|awk)\b[^|;&]*"
 
