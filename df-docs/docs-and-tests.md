@@ -39,6 +39,8 @@ These indents give the levels on the right, and the file then has two spaces for
 
 **Requirement.** One test uses the workday with `ciao` and `ubriaco` in [indent.md](indent.md#indent-that-matches-no-open-level). It checks the tree, and that `ciao` gets the number 4 and `ubriaco` the number 5.
 
+**Proposal.** The same test checks the [message](indent.md#message-to-the-user) for `ubriaco`. A workday with a consistent indent prints no message.
+
 **Requirement.** One more test runs `check-task.py` on a day with steps indented by four spaces. The box changes, and the whole file has two spaces for each level.
 
 ## Version

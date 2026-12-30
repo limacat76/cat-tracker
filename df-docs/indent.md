@@ -73,6 +73,22 @@ Here `buy soap` is between the top level and the first level of steps. It is a s
   - [ ] buy soap
 ```
 
+## Message to the user
+
+**Requirement.** When a line is indented less than the line before it and matches no open level, the script corrects the file and prints one line for that task, before the numbered boxes:
+
+```text
+the indent of task 5 matched no level: "ubriaco" is now a step of task 4, "ciao"
+```
+
+The agent already shows the user the message of a script, so the skills stay as they are. If the level is wrong, `move-task.py` corrects it.
+
+**Proposal.** For a line that lands at the top level, the message ends with `is now a top-level task`.
+
+**Proposal.** `close-day.py`, `merge-days.py`, and `postpone-task.py` print no boxes. They print these lines after their own message, for each workday that they read and write.
+
+**Why.** These scripts also rewrite the indent, so the user has to see the choice there too.
+
 ## How the parser finds the level
 
 **Requirement.** An indent contains spaces and tabs. Its width is the column where the text starts, and a tab goes to the next multiple of 4.
@@ -84,6 +100,10 @@ Here `buy soap` is between the top level and the first level of steps. It is a s
 1. The first line of the file is a top-level task, whatever its indent.
 2. If the line is wider than the line before it, it is a step of that line. Add its level to the stack.
 3. Otherwise, remove levels from the top of the stack while their smallest width is more than the width of the line. Stop at the first level of steps if the line is wider than the smallest width of the top level. The line is a sibling at the level that remains. Its task replaces the one of the level, and its width becomes the smallest one if it is less.
+
+**Proposal.** Each level also keeps the width of its last task. A line matches a level when its width is the smallest one of that level or the one of its last task.
+
+**Why.** After `ubriaco`, another step with the same three spaces is aligned with it. It gets no message.
 
 Blank lines do not count.
 
