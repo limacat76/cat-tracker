@@ -59,55 +59,6 @@ In Claude Code the commands have the prefix `ct:`, for example `/ct:ct-mode`.
 
 `merge-days.py`, `check-task.py`, `add-in.py`, `add-out.py`, `move-task.py`, and `show-tasks.py` are scripts without a skill. `ct-mode` tells the agent when to run them.
 
-## Instructions for agents
+## Contributing
 
-Stay in the working directory. Call each script by path. Do not change into a skill directory.
-
-Examples:
-
-```text
-python3 scripts/start-tracker.py --context JIRA-910623 --day 2026-12-18 --text "review bozza.md" --out bozza.md
-python3 scripts/add-task.py --workday JIRA-910623/2026-12-18.md --text "next task"
-python3 scripts/add-task.py --workday JIRA-910623/2026-12-18.md --text "wash the hippo" --done --text "walk the goldfish"
-python3 scripts/add-task.py --workday JIRA-910623/2026-12-18.md --text "build first" --parent 1 --at 4
-python3 scripts/move-task.py --workday JIRA-910623/2026-12-18.md --task 3 --at 1
-python3 scripts/close-day.py --context JIRA-910623 --day 2026-12-18
-python3 scripts/find-open-days.py --path .
-python3 scripts/merge-days.py --context JIRA-910623
-python3 scripts/postpone-task.py --context JIRA-910623 --text "later work"
-python3 scripts/check-task.py --workday JIRA-910623/2026-12-18.md --task 1
-python3 scripts/check-task.py --workday JIRA-910623/2026-12-18.md --task 1 --reopen
-python3 scripts/show-tasks.py --workday JIRA-910623/2026-12-18.md
-python3 scripts/add-in.py --workday JIRA-910623/2026-12-18.md --task 1 --in formula.md
-python3 scripts/add-out.py --workday JIRA-910623/2026-12-18.md --task 1 --out notes.md
-python3 scripts/setup-cat-tracker.py --show
-```
-
-`--context` is a stream directory path, or a slug when that directory is unambiguous. `--task` and `--parent` take the number written in front of the task.
-
-Without a setup file, working days are Monday to Friday. See `setup-cat-tracker.py`.
-
-`setup-cat-tracker.py --show` prints the active days and the file they come from, or `default`. A project override in the working directory wins over the user file. Writing the user file while that override exists still writes the user file and warns that the override still wins.
-
-The stream layout is in [docs/format.md](docs/format.md). The workday format for agents is in [skills/ct-mode/references/workday-format.md](skills/ct-mode/references/workday-format.md).
-
-## Tests
-
-From the repository root:
-
-```text
-python3 -m unittest discover -s tests
-```
-
-Each test runs the scripts with a temporary home and a temporary working directory. The suite does not read this project's setup file or the developer's user setup. A test that checks a project override writes that override in its own temporary directory.
-
-`CAT_TRACKER_TODAY`, in the form `YYYY-MM-DD`, replaces the date of today in the scripts. Only the tests and `scripts/verify-examples.py` use it.
-
-## Lint and format
-
-Ruff runs through `uvx`, at a fixed version, because the default rules change between versions. From the repository root:
-
-```text
-uvx ruff@0.17.8 check .
-uvx ruff@0.17.8 format .
-```
+To change the plugin, read [AGENTS.md](AGENTS.md). Each pull request is checked against the rules in `.duck-flamingo/rules/`, with [Duck Flamingo](https://github.com/limacat76/duck-flamingo). The rules are plain text, so you can read them without the plugin.
