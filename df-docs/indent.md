@@ -10,7 +10,7 @@ The change is in `parse_workday` and `TASK_RE`, in `scripts/cat_tracker/workday.
 
 **Requirement.** The scripts write two spaces for each level. The next change through a script makes the indent of the whole file uniform.
 
-**Proposal.** The level of a line comes from the comparison of its indent with the line before it, and then with the levels that are open:
+**Requirement.** The level of a line comes from the comparison of its indent with the line before it, and then with the levels that are open:
 
 | Indent of the line | Result |
 | --- | --- |
@@ -75,11 +75,11 @@ Here `buy soap` is between the top level and the first level of steps. It is a s
 
 ## How the parser finds the level
 
-**Proposal.** An indent contains spaces and tabs. Its width is the column where the text starts, and a tab goes to the next multiple of 4.
+**Requirement.** An indent contains spaces and tabs. Its width is the column where the text starts, and a tab goes to the next multiple of 4.
 
 **Why.** Markdown uses tab stops of 4 columns.
 
-**Proposal.** `parse_workday` keeps the width of the line before, and a stack of the open levels. Each level has its last task and the smallest width that a line had at that level. For each checkbox line:
+**Requirement.** `parse_workday` keeps the width of the line before, and a stack of the open levels. Each level has its last task and the smallest width that a line had at that level. For each checkbox line:
 
 1. The first line of the file is a top-level task, whatever its indent.
 2. If the line is wider than the line before it, it is a step of that line. Add its level to the stack.
