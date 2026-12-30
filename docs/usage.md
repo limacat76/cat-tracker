@@ -93,6 +93,8 @@ Say: close the day.
 
 The workday gets the star. Unfinished tasks move to the next working day. Finished tasks stay. If every task is done, no new workday is created.
 
+If today has no open day, the agent closes the days that you left open, and tells you their dates.
+
 If you close a day late, unfinished tasks move to today, not to a day in the past. If today is already closed or is not a working day, they move to the next working day.
 
 If more than one stream is open, name the stream: close the day for `amici-animali`.
@@ -162,7 +164,7 @@ With no setup, working days are Monday to Friday. Closing Friday moves unfinishe
 
 Ask the agent to run setup, for example: include Saturday and Sunday.
 
-The agent asks where to save the choice:
+Name the days and the place together, and the agent writes the file at once. If one of the two is missing, the agent asks for it. The place is one of these:
 
 - **This project.** The choice applies only in the folder where you are working.
 - **User level.** The choice applies in every project that has no setup of its own.

@@ -50,7 +50,7 @@ In Claude Code the commands have the prefix `ct:`, for example `/ct:ct-mode`.
 - `ct-mode` works on your streams for the rest of the chat. It also holds the rules that the other skills share.
 - `setup-cat-tracker` writes the working-day setup.
 - `find-open-days` lists streams with an open day and suggests a merge.
-- `close-day` closes one day and moves unfinished checkboxes.
+- `close-day` closes today, or the days left open before it, and moves unfinished checkboxes.
 - `postpone-task` records work that leaves the current stream.
 - `add-task` adds tasks to a workday.
 - `run-task` runs one task of a workday.
