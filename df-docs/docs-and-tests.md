@@ -4,7 +4,7 @@
 
 **Requirement.** `docs/format.md` explains the rule for the [indent](indent.md).
 
-**Proposal.** In the section "Trees", this text replaces the line "Each level indents with two spaces.":
+**Requirement.** In the section "Trees", this text replaces the line "Each level indents with two spaces.":
 
 ```markdown
 Scripts write two spaces for each level. In a line written by hand, the indent can have any width, in spaces or tabs:
@@ -18,7 +18,7 @@ The next script that changes the workday writes the whole file with two spaces f
 
 ## Unit tests
 
-**Proposal.** The tests are in `tests/test_plugin.py` and use `show-tasks.py` on an open day.
+**Requirement.** The tests are in `tests/test_plugin.py` and use `show-tasks.py` on an open day.
 
 These indents give the levels on the right, and the file then has two spaces for each level:
 
