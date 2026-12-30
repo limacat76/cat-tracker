@@ -6,7 +6,7 @@
 
 `AGENTS.md` tells the implementer what to do before a change, and three review rules find what was skipped. The README keeps only what the users of the plugin need, and says where the rest is.
 
-1. [agents-and-readme.md](agents-and-readme.md): the new `AGENTS.md`, the README, and the test of the links
+1. [agents-and-readme.md](agents-and-readme.md): the new `AGENTS.md`, the place of `EVALS.md`, the README, and the test of the links
 2. [review-rules.md](review-rules.md): what the three rules check, and where they stay
 3. [open-questions.md](open-questions.md)
 
