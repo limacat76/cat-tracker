@@ -111,6 +111,7 @@ def close_day(
         if move is not None:
             moved.append(move)
     dest_path = workday_path(stream, dest_day)
+    messages = list(source.indent_messages)
     if moved:
         if dest_path.is_file():
             dest = parse_workday(dest_path)
@@ -120,12 +121,14 @@ def close_day(
             dest = new_workday(source.slug, dest_day)
         append_tasks(dest, moved)
         write_workday(dest_path, dest)
+        messages.extend(dest.indent_messages)
     source.tasks = kept
     source.icon = CLOSED_ICON
     write_workday(workday_path(stream, source_day), source)
+    closed = f"closed {source_day.isoformat()}"
     if moved:
-        return f"closed {source_day.isoformat()} -> {dest_day.isoformat()}"
-    return f"closed {source_day.isoformat()}"
+        closed += f" -> {dest_day.isoformat()}"
+    return "\n".join([closed, *messages])
 
 
 def open_days(stream: Path) -> list[tuple[Path, Workday]]:
@@ -191,6 +194,7 @@ def merge_days(context: str, cwd: Path | None = None) -> str:
         else:
             dest = new_workday(slug, dest_day)
     moved_from: list[str] = []
+    messages: list[str] = []
     for path, workday in opens:
         if workday.day == dest_day:
             continue
@@ -207,10 +211,12 @@ def merge_days(context: str, cwd: Path | None = None) -> str:
         workday.icon = CLOSED_ICON
         write_workday(path, workday)
         moved_from.append(workday.day.isoformat())
+        messages.extend(workday.indent_messages)
     write_workday(dest_path, dest)
     if not moved_from:
         return "nothing to merge"
-    return f"merged {', '.join(moved_from)} -> {dest_day.isoformat()}"
+    merged = f"merged {', '.join(moved_from)} -> {dest_day.isoformat()}"
+    return "\n".join([merged, *messages, *dest.indent_messages])
 
 
 def find_open_days(path_value: str | None = None, cwd: Path | None = None) -> str:
@@ -304,12 +310,13 @@ def postpone_task(
     if workday is not None and source_task is not None and workday_file is not None:
         remove_task(workday, source_task)
         write_workday(workday_file, workday)
+        return "\n".join([str(handoff), *workday.indent_messages])
     return str(handoff)
 
 
 def save_workday(path: Path, workday: Workday, message: str) -> str:
     write_workday(path, workday)
-    return f"{message}\n\n{workday.render_boxes()}"
+    return "\n".join([*workday.indent_messages, message, "", workday.render_boxes()])
 
 
 def show_tasks(workday_file: str) -> str:
@@ -317,6 +324,8 @@ def show_tasks(workday_file: str) -> str:
     workday = load_workday(path)
     if workday.open and workday.render() != path.read_text(encoding="utf-8"):
         write_workday(path, workday)
+        if workday.indent_messages:
+            return "\n".join([*workday.indent_messages, "", workday.render_boxes()])
     return workday.render_boxes()
 
 
