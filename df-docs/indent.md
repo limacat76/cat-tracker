@@ -4,21 +4,26 @@ The change is in `parse_workday` and `TASK_RE`, in `scripts/cat_tracker/workday.
 
 ## Levels
 
-**Proposal.** The level of a line comes from the comparison of its indent with the levels that are open, as in Python.
+**Requirement.** The scripts accept a checkbox line with any indent, and find a level for it.
 
-**Why.** Many editors indent a Markdown list by four spaces or by a tab. A workday edited by hand has to keep working with them.
+**Why.** Many editors indent a Markdown list by four spaces or by a tab, and a person who edits by hand can be careless. The scripts follow Postel's law: they are liberal in what they read and strict in what they write.
+
+**Requirement.** The scripts write two spaces for each level. The next change through a script makes the indent of the whole file uniform.
+
+**Proposal.** The level of a line comes from the comparison of its indent with the line before it, and then with the levels that are open:
 
 | Indent of the line | Result |
 | --- | --- |
 | More than the line before it | A step of that line, whatever the width |
 | Equal to an open level | A sibling of the last task at that level |
-| Less than the line before it, and equal to no open level | Error |
+| Less than the line before it, and between two open levels | It closes the deeper level, and is a sibling of the last task at the outer one |
+| Less than the line before it, and between the top level and the first level of steps | A sibling of the last step at that first level |
 
-**Proposal.** An indent can contain spaces and tabs. An indent whose level depends on the width of a tab is an error.
+**Why.** A file with a consistent indent gets the levels that Python gives to its blocks. The last row keeps an indented line under its task, because only a line at the left edge looks like a top-level task.
 
-**Requirement.** The scripts write two spaces for each level. The next change through a script makes the indent of the whole file uniform.
+## Consistent indent
 
-These lines are valid. The steps of the two tasks have different widths, and `buy soap` closes the level of `find the tap`:
+The steps of the two tasks have different widths, and `buy soap` closes the level of `find the tap`:
 
 ```markdown
 - [ ] wash the hippo
@@ -40,22 +45,27 @@ A script writes them like this:
   - [ ] 6: find the number
 ```
 
-## Comparison of two indents
+## Indent that matches no open level
 
-**Proposal.** Measure each indent twice: once with a tab that goes to the next multiple of 8 columns, and once with a tab that counts as one column. Two indents are comparable when both measures give the same answer: more, equal, or less. If the measures disagree, the line is an error.
+**Requirement.** In this workday, `ubriaco` closes the level of task 3. It is a sibling of task 2, under `ciao`:
 
-**Why.** Python uses these two measures, so the scripts accept and refuse the same indents as Python.
+```markdown
+- [ ] ciao
+ - [ ] 2: sono
+      - [ ] 3: un castorino
+   - [ ] ubriaco
+```
 
-**Proposal.** `parse_workday` keeps a stack of the open levels, with the two measures and the task of each one. The stack starts with column 0, which is the level of the top-level tasks and has no task. For each checkbox line:
+**Requirement.** The lines without a number get one, as in every other workday. A script writes:
 
-1. If the first measure is more than the one at the top of the stack, the second must be more too. The line is a step of the task at the top. Add its level to the stack. If the top has no task, the line is the first one of the file, and it is an error.
-2. Otherwise, remove levels from the top while their first measure is more than the one of the line. The first measure of the level that remains must be equal to the one of the line, and then the second must be equal too. The line is a sibling at that level, and its task replaces the one of the level.
+```markdown
+- [ ] 4: ciao
+  - [ ] 2: sono
+    - [ ] 3: un castorino
+  - [ ] 5: ubriaco
+```
 
-Blank lines do not count.
-
-## Errors
-
-**Proposal.** A line that is indented less and matches no open level gives the message `unindent does not match any outer level`.
+Here `buy soap` is between the top level and the first level of steps. It is a step of `wash the hippo`, after `fill the tub`:
 
 ```markdown
 - [ ] wash the hippo
@@ -63,13 +73,18 @@ Blank lines do not count.
   - [ ] buy soap
 ```
 
-```text
-hippo/2026-12-29.md:5 unindent does not match any outer level
-```
+## How the parser finds the level
 
-**Proposal.** The other two errors also use the words of Python. All three have the path and the line number in front, and they replace `indent is not a multiple of 2` and `has a broken tree indent`.
+**Proposal.** An indent contains spaces and tabs. Its width is the column where the text starts, and a tab goes to the next multiple of 4.
 
-| Case | Message |
-| --- | --- |
-| The two measures disagree | `inconsistent use of tabs and spaces in indent` |
-| The first task of the file is indented | `unexpected indent` |
+**Why.** Markdown uses tab stops of 4 columns.
+
+**Proposal.** `parse_workday` keeps the width of the line before, and a stack of the open levels. Each level has its last task and the smallest width that a line had at that level. For each checkbox line:
+
+1. The first line of the file is a top-level task, whatever its indent.
+2. If the line is wider than the line before it, it is a step of that line. Add its level to the stack.
+3. Otherwise, remove levels from the top of the stack while their smallest width is more than the width of the line. Stop at the first level of steps if the line is wider than the smallest width of the top level. The line is a sibling at the level that remains. Its task replaces the one of the level, and its width becomes the smallest one if it is less.
+
+Blank lines do not count.
+
+The errors `indent is not a multiple of 2` and `has a broken tree indent` go away.

@@ -1,15 +1,15 @@
-# Any consistent indent in a workday
+# Any indent in a workday
 
 > Remove `df-docs/` before the pull request. These documents are the working design, not the product documentation.
 
 > You can implement this in a new local worktree that starts from `design/consistent-indent`. Merge the code back into `design/consistent-indent`, and open the pull request from there.
 
-The scripts read a workday whose steps are indented by any consistent width, in spaces or tabs, with the rule that Python uses for its blocks. The original request is [issue 6](https://github.com/limacat76/cat-tracker/issues/6) amended for usability.
+The scripts read a workday with any indent, in spaces or tabs, find the level of each step, and write the file back with a uniform indent. The original request is [issue 6](https://github.com/limacat76/cat-tracker/issues/6), amended for usability.
 
 ## Documents
 
-1. [indent.md](indent.md): how the scripts find the level of a line, and the errors
-2. [docs-and-tests.md](docs-and-tests.md): the text of `docs/format.md` and the unit tests
+1. [indent.md](indent.md): how the scripts find the level of a line
+2. [docs-and-tests.md](docs-and-tests.md): the text of `docs/format.md`, the unit tests, and the version
 3. [open-questions.md](open-questions.md)
 
 ## For the implementer
