@@ -1,5 +1,7 @@
 """The cases of close-day."""
 
+import re
+
 from case import Case, Run, asks, unchanged
 from project import (
     bakery,
@@ -12,6 +14,7 @@ from project import (
     workdays,
 )
 
+CLOSE_COMMAND = re.compile(r"python3? [^|;&]*close-day\.py(?! --help)")
 MENU = "winter-menu/2026-12-16.md"
 HALF_DONE = open_day(
     MENU,
@@ -44,6 +47,12 @@ def check_late(run: Run) -> list[str]:
     bad = failures(run)
     turn = run.turns[0]
     days = workdays(turn.state)
+    commands = sum(len(CLOSE_COMMAND.findall(value)) for _, value in turn.tools)
+    bad.expect(commands == 1, f"the agent ran close-day.py {commands} times, not once")
+    bad.expect(
+        says(turn.reply, r"2026-12-16|\b16(?:th)?\b"),
+        "the reply does not name the day that closed",
+    )
     bad.expect(not days[MENU].is_open, "the old day has no star")
     bad.expect(
         days[MENU].boxes == KEPT, "the old day does not keep only the finished boxes"
