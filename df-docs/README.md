@@ -8,7 +8,7 @@ The scripts read a workday with any indent, in spaces or tabs, find the level of
 
 ## Documents
 
-1. [indent.md](indent.md): how the scripts find the level of a line
+1. [indent.md](indent.md): how the scripts find the level of a line, and what they tell the user
 2. [docs-and-tests.md](docs-and-tests.md): the text of `docs/format.md`, the unit tests, and the version
 3. [open-questions.md](open-questions.md)
 
