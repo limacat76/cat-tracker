@@ -16,6 +16,18 @@ Scripts write two spaces for each level. In a line written by hand, the indent c
 The next script that changes the workday writes the whole file with two spaces for each level.
 ```
 
+Usiamo la postel law, se l'utente è un castoro ubriaco che guida un camioncino dei gelati mentre i ghiaccioli finiscono per strada, si prende il suo indent e glielo si rimette. O al limite gli si mostra e si chiede se era quella la sua intenzione.
+
+```
+- [ ] ciao
+ - [ ] 2: sono
+      - [ ] 3: un castorino
+   - [ ] ubriaco
+```
+
+In questo caso ubriaco chiude 3 e finisce alla pari di 2, sotto ciao.
+Nota, controlliamo anche che ciao e ubriaco prendano dei numeri.
+
 ## Unit tests
 
 **Proposal.** The tests are in `tests/test_plugin.py` and use `show-tasks.py` on an open day.
@@ -39,4 +51,4 @@ These indents give an error on the last line, and the file stays as it is:
 | 0, 8 spaces, 1 tab | `inconsistent use of tabs and spaces in indent` |
 | 2 spaces | `unexpected indent` |
 
-**Proposal.** One more test runs `check-task.py` on a day with steps indented by four spaces. The box changes, and the whole file has two spaces for each level.
+**Requirement.** One more test runs `check-task.py` on a day with steps indented by four spaces. The box changes, and the whole file has two spaces for each level.

@@ -4,7 +4,7 @@
 
 > You can implement this in a new local worktree that starts from `design/consistent-indent`. Merge the code back into `design/consistent-indent`, and open the pull request from there.
 
-The scripts read a workday whose steps are indented by any consistent width, in spaces or tabs, with the rule that Python uses for its blocks. The request is [issue 6](https://github.com/limacat76/cat-tracker/issues/6).
+The scripts read a workday whose steps are indented by any consistent width, in spaces or tabs, with the rule that Python uses for its blocks. The original request is [issue 6](https://github.com/limacat76/cat-tracker/issues/6) amended for usability.
 
 ## Documents
 
