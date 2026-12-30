@@ -8,6 +8,8 @@
 
 **Requirement.** "Before you change the behavior of a skill" sends the reader to `docs/EVALS.md`, which says which evals to run, how much they can cost, and when to stop and ask the user.
 
+Ok, let's also move `docs/EVALS.md` to `docs/architecture/EVALS.md`
+
 **Requirement.** "Before you commit" applies to every change, also in `scripts/` and `evals/`. It asks for the unit tests and for the two Ruff commands.
 
 **Requirement.** The README sections "Tests" and "Lint and format" move to `AGENTS.md` with all their content: the commands, the temporary home of the tests, `CAT_TRACKER_TODAY`, and the reason for the fixed version of Ruff.
@@ -18,7 +20,7 @@
 
 **Why.** A new version can change files that the work does not touch, and those changes would hide the real ones in the pull request.
 
-**Proposal.** The two sections begin with the steps, and the details of the tests and of Ruff follow in "Before you commit":
+**Requirement.** The two sections begin with the steps, and the details of the tests and of Ruff follow in "Before you commit":
 
 ````markdown
 # Working on the plugin
