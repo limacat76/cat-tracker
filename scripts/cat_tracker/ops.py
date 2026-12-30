@@ -82,6 +82,23 @@ def append_tasks(workday: Workday, incoming: list[Task]) -> None:
             workday.tasks.append(task)
 
 
+def days_to_close(stream: Path) -> list[date]:
+    now = today()
+    # Today goes first, so that an unreadable older day does not stop its close.
+    if workday_path(stream, now).is_file() and load_day(stream, now).open:
+        return [now]
+    days = [parse_day(path.stem) for path, _workday in open_days(stream)]
+    earlier = [day for day in days if day < now]
+    if earlier:
+        return earlier
+    if days:
+        raise TrackerError(
+            f"{stream.name} has no open day until {days[0].isoformat()}; "
+            "pass --day to close it"
+        )
+    raise TrackerError(f"{stream.name} has no open day")
+
+
 def close_day(
     context: str,
     day_value: str | None = None,
@@ -89,46 +106,57 @@ def close_day(
     cwd: Path | None = None,
 ) -> str:
     stream = resolve_context(context, cwd)
-    source_day = parse_day(day_value)
-    source = load_day(stream, source_day)
+    days = days_to_close(stream) if day_value is None else [parse_day(day_value)]
+    sources = [load_day(stream, day) for day in days]
     working_days = load_working_days(cwd)
     if to_value:
         dest_day = parse_day(to_value)
         if not is_working_day(dest_day, working_days):
             raise TrackerError(f"{dest_day.isoformat()} is not a working day")
+        if dest_day in days:
+            raise TrackerError(
+                f"cannot move tasks to {dest_day.isoformat()}, because that day closes"
+            )
+    elif days[0] < today():
+        yesterday = today() - timedelta(days=1)
+        dest_day = next_working_day(yesterday, working_days)
+        dest_day = skip_closed_days(stream, dest_day, working_days)
     else:
-        dest_day = next_working_day(source_day, working_days)
-        if dest_day <= today():
-            yesterday = today() - timedelta(days=1)
-            dest_day = next_working_day(yesterday, working_days)
-            dest_day = skip_closed_days(stream, dest_day, working_days)
-    kept: list[Task] = []
-    moved: list[Task] = []
-    for task in source.tasks:
-        keep, move = split_for_close(task)
-        if keep is not None:
-            kept.append(keep)
-        if move is not None:
-            moved.append(move)
-    dest_path = workday_path(stream, dest_day)
-    messages = list(source.indent_messages)
-    if moved:
+        dest_day = next_working_day(days[0], working_days)
+    closed: list[str] = []
+    messages: list[str] = []
+    incoming: list[Task] = []
+    for source in sources:
+        kept: list[Task] = []
+        moved: list[Task] = []
+        for task in source.tasks:
+            keep, move = split_for_close(task)
+            if keep is not None:
+                kept.append(keep)
+            if move is not None:
+                moved.append(move)
+        source.tasks = kept
+        source.icon = CLOSED_ICON
+        line = f"closed {source.day.isoformat()}"
+        if moved:
+            line += f" -> {dest_day.isoformat()}"
+        closed.append(line)
+        messages.extend(source.indent_messages)
+        incoming.extend(moved)
+    if incoming:
+        dest_path = workday_path(stream, dest_day)
         if dest_path.is_file():
             dest = parse_workday(dest_path)
             if not dest.open:
                 raise TrackerError(f"{dest_path} is already closed")
         else:
-            dest = new_workday(source.slug, dest_day)
-        append_tasks(dest, moved)
+            dest = new_workday(sources[0].slug, dest_day)
+        append_tasks(dest, incoming)
         write_workday(dest_path, dest)
         messages.extend(dest.indent_messages)
-    source.tasks = kept
-    source.icon = CLOSED_ICON
-    write_workday(workday_path(stream, source_day), source)
-    closed = f"closed {source_day.isoformat()}"
-    if moved:
-        closed += f" -> {dest_day.isoformat()}"
-    return "\n".join([closed, *messages])
+    for source in sources:
+        write_workday(workday_path(stream, source.day), source)
+    return "\n".join([*closed, *messages])
 
 
 def open_days(stream: Path) -> list[tuple[Path, Workday]]:
@@ -237,12 +265,7 @@ def find_open_days(path_value: str | None = None, cwd: Path | None = None) -> st
             streams[directory.resolve()] = days
     lines = []
     for directory in sorted(streams, key=lambda item: str(item)):
-        days = streams[directory]
-        label = directory.name
-        if len(days) > 1:
-            lines.append(f"{label} {' '.join(days)}")
-        else:
-            lines.append(label)
+        lines.append(" ".join([directory.name, *streams[directory]]))
     return "\n".join(lines)
 
 
