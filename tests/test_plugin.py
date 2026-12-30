@@ -1714,6 +1714,158 @@ class PluginTests(unittest.TestCase):
                 self.assertEqual(result.stdout, f"demo - 2026-12-28 - ⭐️\n{shown}")
                 self.assertEqual(workday.read_bytes(), before)
 
+    def test_any_indent_gives_levels_and_becomes_two_spaces(self) -> None:
+        top = "is now a top-level task"
+        step = 'is now a step of task 1, "t1"'
+        for indents, levels, corrected in (
+            (("", "    ", "    "), (0, 1, 1), {}),
+            (("", "   ", "", "  "), (0, 1, 0, 1), {}),
+            (("", "  ", "      ", "  "), (0, 1, 2, 1), {}),
+            (("", "\t", "\t\t", "\t"), (0, 1, 2, 1), {}),
+            (("", "\t", "", "    "), (0, 1, 0, 1), {}),
+            (("", "    ", "\t"), (0, 1, 1), {}),
+            (("", "        ", "\t"), (0, 1, 1), {3: step}),
+            (("", "    ", "  "), (0, 1, 1), {3: step}),
+            (("", "    ", "        ", "  "), (0, 1, 2, 1), {4: step}),
+            (
+                ("", "  ", "    ", "        ", "      ", "    "),
+                (0, 1, 2, 3, 2, 2),
+                {5: 'is now a step of task 2, "t2"'},
+            ),
+            (("  ", "    ", "  "), (0, 1, 0), {}),
+            (("  ", "", "  "), (0, 0, 1), {2: top}),
+        ):
+            with self.subTest(indents=indents):
+                workday = self.open_day(
+                    *(f"{indent}- [ ] t{n}" for n, indent in enumerate(indents, 1))
+                )
+                boxes = [
+                    f"{'  ' * level}- [ ] {n}: t{n}"
+                    for n, level in enumerate(levels, 1)
+                ]
+                messages = [
+                    f'the indent of task {n} matched no level: "t{n}" {result}'
+                    for n, result in corrected.items()
+                ]
+                intro = [*messages, ""] if messages else []
+                result = self.on_day("show-tasks.py", workday)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    result.stdout.splitlines(),
+                    [*intro, "demo - 2026-12-28 - 😺", *boxes],
+                )
+                self.assertEqual(self.task_lines(workday), boxes)
+
+    def test_indent_that_matches_no_level_is_corrected_with_a_message(self) -> None:
+        workday = self.open_day(
+            "- [ ] ciao",
+            " - [ ] 2: sono",
+            "      - [ ] 3: un castorino",
+            "   - [ ] ubriaco",
+            "   - [ ] ancora",
+        )
+        boxes = (
+            "- [ ] 4: ciao\n"
+            "  - [ ] 2: sono\n"
+            "    - [ ] 3: un castorino\n"
+            "  - [ ] 5: ubriaco\n"
+            "  - [ ] 6: ancora\n"
+        )
+        first = self.on_day("show-tasks.py", workday)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(
+            first.stdout,
+            'the indent of task 5 matched no level: "ubriaco" is now a step of '
+            f'task 4, "ciao"\n\ndemo - 2026-12-28 - 😺\n{boxes}',
+        )
+        self.assertIn(f"\n\n{boxes}\n", workday.read_text(encoding="utf-8"))
+        second = self.on_day("show-tasks.py", workday)
+        self.assertEqual(second.stdout, f"demo - 2026-12-28 - 😺\n{boxes}")
+
+    def test_check_task_makes_the_indent_of_the_file_uniform(self) -> None:
+        workday = self.open_day(
+            "- [ ] wash the hippo",
+            "    - [ ] fill the tub",
+            "        - [ ] find the tap",
+            "    - [ ] buy soap",
+        )
+        result = self.on_day("check-task.py", workday, "--task", "3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        boxes = [
+            "- [ ] 1: wash the hippo",
+            "  - [ ] 2: fill the tub",
+            "    - [x] 3: find the tap",
+            "  - [ ] 4: buy soap",
+        ]
+        self.assertEqual(
+            result.stdout.splitlines(),
+            ["checked task 3: find the tap", "", "demo - 2026-12-28 - 😺", *boxes],
+        )
+        self.assertEqual(self.task_lines(workday), boxes)
+
+    def test_change_names_the_corrected_indent_before_the_boxes(self) -> None:
+        workday = self.open_day("- [ ] wash", "    - [ ] fill", "  - [ ] soap")
+        result = self.on_day("move-task.py", workday, "--task", "3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout,
+            'the indent of task 3 matched no level: "soap" is now a step of task 1, '
+            '"wash"\nmoved task 3: soap\n\ndemo - 2026-12-28 - 😺\n'
+            "- [ ] 1: wash\n  - [ ] 2: fill\n- [ ] 3: soap\n",
+        )
+
+    def test_scripts_without_boxes_name_the_corrected_indent(self) -> None:
+        stream = self.tmp / "demo"
+        days = {
+            "2026-12-17": ("- [ ] 1: wash", "    - [ ] 2: fill", "  - [ ] 3: soap"),
+            "2026-12-18": ("  - [ ] 4: call", "- [ ] 5: walk"),
+        }
+        first = (
+            'the indent of task 3 matched no level: "soap" is now a step of '
+            'task 1, "wash"\n'
+        )
+        second = (
+            'the indent of task 5 matched no level: "walk" is now a top-level task\n'
+        )
+        handoff = stream.resolve() / "future-activities" / "fill.md"
+        for name, args, expected in (
+            (
+                "close-day.py",
+                ("--day", "2026-12-17"),
+                f"closed 2026-12-17 -> 2026-12-18\n{first}{second}",
+            ),
+            ("merge-days.py", (), f"merged 2026-12-17 -> 2026-12-18\n{first}{second}"),
+            (
+                "postpone-task.py",
+                ("--from", "2026-12-17", "--task", "2"),
+                f"{handoff}\n{first}",
+            ),
+        ):
+            with self.subTest(script=name):
+                for day, tasks in days.items():
+                    self.write_day(stream, day, "😺", *tasks)
+                result = self.run_plugin(name, "--context", str(stream), *args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, expected)
+
+    def test_closed_day_with_any_indent_is_shown_and_not_corrected(self) -> None:
+        workday = self.write_day(
+            self.tmp / "demo",
+            "2026-12-28",
+            "⭐️",
+            "- [x] wash",
+            "    - [x] fill",
+            "  - [x] soap",
+        )
+        before = workday.read_bytes()
+        result = self.on_day("show-tasks.py", workday)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            result.stdout,
+            "demo - 2026-12-28 - ⭐️\n- [x] 1: wash\n  - [x] 2: fill\n  - [x] 3: soap\n",
+        )
+        self.assertEqual(workday.read_bytes(), before)
+
     def test_changes_print_the_boxes_after_the_change(self) -> None:
         for name, args, message, boxes in (
             (

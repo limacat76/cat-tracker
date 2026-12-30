@@ -21,7 +21,7 @@ HEADLINE_RE = re.compile(
     r"^(?P<slug>.+?) - (?P<day>\d{4}-\d{2}-\d{2}) - (?P<icon>\S+)\s*$"
 )
 TASK_RE = re.compile(
-    r"^(?P<indent> *)- \[(?P<mark>[ x-])\] +"
+    r"^(?P<indent>[ \t]*)- \[(?P<mark>[ x-])\] +"
     r"(?:(?P<number>[1-9][0-9]*): (?=.*\S))?(?P<body>.+)$"
 )
 PATH_RE = re.compile(r"`([^`]+)`")
@@ -32,6 +32,7 @@ FILES_RE = re.compile(
 WORKDAY_NAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.md$")
 MARK_TO_STATUS = {" ": "open", "x": "done", "-": "partial"}
 STATUS_TO_MARK = {"open": " ", "done": "x", "partial": "-"}
+TAB_STOP = 4
 
 
 @dataclass
@@ -92,6 +93,7 @@ class Workday:
     icon: str
     tasks: list[Task]
     reminder: str = REMINDER
+    indent_messages: list[str] = field(default_factory=list)
 
     @property
     def open(self) -> bool:
@@ -124,6 +126,40 @@ class Workday:
                 highest += 1
                 task.number = highest
             seen.add(task.number)
+
+
+@dataclass
+class Level:
+    """An open level of the tree, while the parser reads the lines below it."""
+
+    task: Task
+    width: int
+    narrowest: int
+
+
+def place_task(levels: list[Level], task: Task, width: int) -> bool:
+    """Put a task in the open levels. False if its indent matches none of them."""
+    if not levels or width > levels[-1].width:
+        levels.append(Level(task, width, width))
+        return True
+    kept = 2 if width > levels[0].narrowest else 1
+    while len(levels) > kept and levels[-1].narrowest > width:
+        levels.pop()
+    level = levels[-1]
+    matched = width in (level.width, level.narrowest)
+    levels[-1] = Level(task, width, min(width, level.narrowest))
+    return matched
+
+
+def indent_message(task: Task, parent: Task | None) -> str:
+    if parent is None:
+        place = "a top-level task"
+    else:
+        place = f'a step of task {parent.number}, "{parent.text}"'
+    return (
+        f"the indent of task {task.number} matched no level: "
+        f'"{task.text}" is now {place}'
+    )
 
 
 def parse_task_body(body: str) -> tuple[str, list[str], list[str]]:
@@ -159,7 +195,8 @@ def parse_workday(path: Path) -> Workday:
     if icon in CLOSED_ICONS:
         icon = CLOSED_ICON
     tasks: list[Task] = []
-    stack: list[tuple[int, Task]] = []
+    levels: list[Level] = []
+    corrected: list[tuple[Task, Task | None]] = []
     reminder_at = None
     for index, line in enumerate(lines[1:], start=1):
         if line.startswith("## Agent instructions"):
@@ -170,10 +207,7 @@ def parse_workday(path: Path) -> Workday:
         task_match = TASK_RE.match(line)
         if not task_match:
             raise TrackerError(f"{path}:{index + 1} is not a checkbox")
-        indent = task_match.group("indent")
-        if len(indent) % 2:
-            raise TrackerError(f"{path}:{index + 1} indent is not a multiple of 2")
-        level = len(indent) // 2
+        width = len(task_match.group("indent").expandtabs(TAB_STOP))
         text, ins, outs = parse_task_body(task_match.group("body"))
         number = task_match.group("number")
         task = Task(
@@ -183,15 +217,12 @@ def parse_workday(path: Path) -> Workday:
             outs=outs,
             number=int(number) if number else None,
         )
-        while stack and stack[-1][0] >= level:
-            stack.pop()
-        if level == 0:
-            tasks.append(task)
-        elif not stack or stack[-1][0] != level - 1:
-            raise TrackerError(f"{path}:{index + 1} has a broken tree indent")
-        else:
-            stack[-1][1].children.append(task)
-        stack.append((level, task))
+        matched = place_task(levels, task, width)
+        parent = levels[-2].task if len(levels) > 1 else None
+        siblings = tasks if parent is None else parent.children
+        siblings.append(task)
+        if not matched:
+            corrected.append((task, parent))
     reminder = REMINDER
     if reminder_at is not None:
         reminder = "\n".join(lines[reminder_at:]).strip("\n") + "\n"
@@ -203,6 +234,9 @@ def parse_workday(path: Path) -> Workday:
         reminder=reminder,
     )
     workday.assign_numbers()
+    workday.indent_messages = [
+        indent_message(task, parent) for task, parent in corrected
+    ]
     return workday
 
 

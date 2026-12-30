@@ -170,7 +170,13 @@ A reminder is a top-level task with a full date in parentheses at the end of its
 
 ## Trees
 
-Each level indents with two spaces.
+Scripts write two spaces for each level. In a line written by hand, the indent can have any width, in spaces or tabs:
+
+- A line that is indented more than the line before it is a step of that line.
+- A line that is indented less goes back to the level above it that has the same indent. If no level has that indent, it goes to the nearest level that is indented less, but it stays a step if it is indented more than the top-level tasks.
+- A tab goes to the next multiple of 4 columns.
+
+The next script that changes the workday writes the whole file with two spaces for each level.
 
 ```markdown
 - [ ] 1: write the chapter out: `chapter.md`
