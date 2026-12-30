@@ -83,9 +83,9 @@ the indent of task 5 matched no level: "ubriaco" is now a step of task 4, "ciao"
 
 The agent already shows the user the message of a script, so the skills stay as they are. If the level is wrong, `move-task.py` corrects it.
 
-**Proposal.** For a line that lands at the top level, the message ends with `is now a top-level task`.
+**Requirement.** For a line that lands at the top level, the message ends with `is now a top-level task`.
 
-**Proposal.** `close-day.py`, `merge-days.py`, and `postpone-task.py` print no boxes. They print these lines after their own message, for each workday that they read and write.
+**Requirement.** `close-day.py`, `merge-days.py`, and `postpone-task.py` print no boxes. They print these lines after their own message, for each workday that they read and write.
 
 **Why.** These scripts also rewrite the indent, so the user has to see the choice there too.
 
@@ -101,7 +101,7 @@ The agent already shows the user the message of a script, so the skills stay as 
 2. If the line is wider than the line before it, it is a step of that line. Add its level to the stack.
 3. Otherwise, remove levels from the top of the stack while their smallest width is more than the width of the line. Stop at the first level of steps if the line is wider than the smallest width of the top level. The line is a sibling at the level that remains. Its task replaces the one of the level, and its width becomes the smallest one if it is less.
 
-**Proposal.** Each level also keeps the width of its last task. A line matches a level when its width is the smallest one of that level or the one of its last task.
+**Requirement.** Each level also keeps the width of its last task. A line matches a level when its width is the smallest one of that level or the one of its last task.
 
 **Why.** After `ubriaco`, another step with the same three spaces is aligned with it. It gets no message.
 
