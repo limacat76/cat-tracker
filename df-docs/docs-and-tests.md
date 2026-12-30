@@ -39,7 +39,7 @@ These indents give the levels on the right, and the file then has two spaces for
 
 **Requirement.** One test uses the workday with `ciao` and `ubriaco` in [indent.md](indent.md#indent-that-matches-no-open-level). It checks the tree, and that `ciao` gets the number 4 and `ubriaco` the number 5.
 
-**Proposal.** The same test checks the [message](indent.md#message-to-the-user) for `ubriaco`.
+**Requirement.** The same test checks the [message](indent.md#message-to-the-user) for `ubriaco`.
 
 **Why.** Scripts that never print the message pass all the other tests on this page. Only this check fails on them.
 
