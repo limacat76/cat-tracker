@@ -4,6 +4,8 @@
 
 **Why.** A wrong file is corrected by running the command again.
 
+**Requirement.** The user has said the days when they name at least one day to add or to remove, or say that the current days are right. The change starts from the days that `--show` prints, and every day that the user does not name stays as it is. With Monday to Saturday active, "add Sunday" writes all seven days.
+
 **Requirement.** If only one of the two is missing, the skill asks only for that one.
 
 **Requirement.** After it writes, the skill shows the list of the days and the path of the file.
