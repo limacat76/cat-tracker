@@ -865,7 +865,12 @@ class PluginTests(unittest.TestCase):
                     self.assertTrue((SCRIPTS / name).is_file())
 
     def test_links_between_texts_lead_somewhere(self) -> None:
-        for path in [ROOT / "README.md", *DOCS.glob("*.md"), *SKILLS.rglob("*.md")]:
+        for path in [
+            ROOT / "README.md",
+            ROOT / "AGENTS.md",
+            *DOCS.rglob("*.md"),
+            *SKILLS.rglob("*.md"),
+        ]:
             for link in re.findall(
                 r"\]\(([^)\s]+)\)", path.read_text(encoding="utf-8")
             ):
