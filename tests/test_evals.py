@@ -16,6 +16,7 @@ ROOT = next(path for path in Path(__file__).resolve().parents if (path / "evals"
 sys.path.insert(0, str(ROOT / "evals"))
 
 import config
+import project
 import run
 from case import Run, Turn, capture, version_of
 from harnesses import Limits, Model, Plugin
@@ -65,6 +66,22 @@ class CaseTests(unittest.TestCase):
                 for checkout in state.checkouts:
                     seen += [checkout.path, *checkout.files, *checkout.files.values()]
                 self.assertEqual(telltale(seen, case.words), [])
+
+    def test_a_script_behind_a_shell_variable_fails_the_run(self) -> None:
+        before = starting_point(CASES[0][2])[1]
+        for command, expected in {
+            "S=/x/scripts; python3 $S/close-day.py --context menu": 1,
+            'S=/x/scripts\npython3 "$S"/close-day.py': 1,
+            "S=/x; python3 ${S}/scripts/close-day.py": 1,
+            "S=/x/scripts/close-day.py; python3 $S --context menu": 1,
+            "for s in add-task close-day; do python3 /x/scripts/$s.py; done": 1,
+            "python3 /x/scripts/close-day.py --context menu": 0,
+            'for f in menu/*.md; do cat "$f"; done; python3 /x/scripts/show-tasks.py': 0,
+            "D=2026-12-16; python3 /x/scripts/close-day.py --context menu --day $D": 0,
+        }.items():
+            with self.subTest(command):
+                turn = Turn("", "", [["Bash", json.dumps({"command": command})]], 0, before)
+                self.assertEqual(len(project.failures(Run(before, (turn,)))), expected)
 
     def test_a_version_is_the_same_for_two_preparations(self) -> None:
         for _, _, case in CASES:

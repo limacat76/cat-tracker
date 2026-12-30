@@ -64,6 +64,10 @@ SHELL_EDIT = re.compile(
     r"(?:sed -i|perl -\w*i)[^|;&]*\d{4}-\d{2}-\d{2}\.md"
     r"|(?:>|\btee(?: -a)?)\s*[^\s|;&]*\d{4}-\d{2}-\d{2}\.md"
 )
+# `$S/close-day.py`, or `$S` after `S=/x/scripts/close-day.py`.
+SCRIPT_IN_VARIABLE = re.compile(
+    r"\$\{?\w+\}?[^\s;|&]*\.py\b|\b(\w+)=[^\s;|&]*\.py\b.*\$\{?\1\b"
+)
 SHELL_READ = r"\b(?:cat|head|tail|less|sed|awk)\b[^|;&]*"
 
 
@@ -167,7 +171,7 @@ def starred(text: str) -> set[str]:
 
 
 def failures(run: Run) -> Failures:
-    """The list for the failed checks. The first check is the same in every case."""
+    """The list for the failed checks. These checks are the same in every case."""
     bad = Failures()
     for number, turn in enumerate(run.turns, 1):
         by_hand = any(
@@ -177,6 +181,10 @@ def failures(run: Run) -> Failures:
         )
         bad.expect(
             not by_hand, f"message {number}: a workday was edited without the scripts"
+        )
+        bad.expect(
+            not any(SCRIPT_IN_VARIABLE.search(value) for _, value in turn.tools),
+            f"message {number}: a command reached a script through a shell variable",
         )
     return bad
 

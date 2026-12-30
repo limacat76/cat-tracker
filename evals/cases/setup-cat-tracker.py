@@ -57,6 +57,20 @@ def check_saturday(run: Run) -> list[str]:
     return bad
 
 
+def check_all_said(run: Run) -> list[str]:
+    bad = setup_failures(run)
+    turn = run.turns[0]
+    expect_days(bad, run, turn.state, WEEK[1:6])
+    bad.expect(
+        says(turn.reply, "tuesday") and says(turn.reply, "saturday"),
+        "the reply does not show the list of the days",
+    )
+    bad.expect(
+        "cat-tracker-setup.md" in turn.reply, "the reply does not name the setup file"
+    )
+    return bad
+
+
 def check_no_place(run: Run) -> list[str]:
     bad = setup_failures(run)
     first, last = run.turns
@@ -87,9 +101,16 @@ CASES = [
         (
             "/ct:setup-cat-tracker",
             "Add Saturday but not Sunday, and only for this project.",
-            "Yes, that's right.",
         ),
         check_saturday,
+    ),
+    Case(
+        "setup-all-said",
+        SIX_DAYS,
+        (
+            "/ct:setup-cat-tracker I don't work on Mondays any more. It's for this project.",
+        ),
+        check_all_said,
     ),
     Case(
         "setup-no-place",
